@@ -1,6 +1,17 @@
-def window_length_input ():
-  window_duration = int(input("Window Length (Days): "))
+"""Streamlit numeric input widget for rolling window length in days."""
 
-  return window_duration
+import streamlit as st
 
-window_duration = window_length_input()
+
+def window_length_input(key: str = "window_input") -> int:
+    """Render a days-only numeric input for the rolling window duration."""
+    value = st.number_input(
+        "Rolling Window",
+        min_value=2,
+        max_value=1000,
+        value=30,
+        step=1,
+        key=key,
+        help="Rolling lookback window in trading days",
+    )
+    return int(value)
