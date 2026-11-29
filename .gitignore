@@ -2,3 +2,6 @@
 __pycache__
 .agents/
 skills-lock.json
+DESIGN.md
+ui_inspiration/
+.streamlit/
