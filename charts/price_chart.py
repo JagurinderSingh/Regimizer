@@ -3,7 +3,7 @@
 import pandas as pd
 import plotly.graph_objects as go
 
-from charts.theme import get_plotly_layout
+from charts.theme import build_area_scatter, get_plotly_layout, last_point_trace
 
 
 def build_price_chart(
@@ -17,29 +17,49 @@ def build_price_chart(
     if "date" not in ohlc_df.columns or "adjClose" not in ohlc_df.columns:
         raise ValueError("OHLCV DataFrame must contain 'date' and 'adjClose' columns.")
 
-    line_color = "#1E293B" if theme == "light" else "#E2E8F0"
-    title_color = "#0F172A" if theme == "light" else "#F1F5F9"
+    line_color = "#6C5CE7" if theme == "light" else "#A78BFA"
+    prices = pd.to_numeric(ohlc_df["adjClose"], errors="coerce")
 
     fig = go.Figure()
+
+    layout = get_plotly_layout(theme)
+    layout["height"] = 300
+    layout["yaxis"]["tickprefix"] = "$"
+
+    valid = prices.dropna()
+    if not valid.empty:
+        lo, hi = float(valid.min()), float(valid.max())
+        pad = (hi - lo) * 0.06 or hi * 0.02 or 1.0
+        floor = lo - pad * 1.5
+        layout["yaxis"]["range"] = [floor, hi + pad]
+        # Invisible floor trace gives the gradient fill a baseline without forcing y=0.
+        fig.add_trace(
+            go.Scatter(
+                x=ohlc_df["date"],
+                y=[floor] * len(ohlc_df),
+                mode="lines",
+                line=dict(width=0),
+                hoverinfo="skip",
+                showlegend=False,
+            )
+        )
+
     fig.add_trace(
-        go.Scatter(
+        build_area_scatter(
+            color=line_color,
+            theme=theme,
+            fill="tonexty" if not valid.empty else "none",
             x=ohlc_df["date"],
             y=ohlc_df["adjClose"],
             mode="lines",
             name=f"{ticker} adjClose",
-            line=dict(color=line_color, width=1.5),
-            hovertemplate="%{x|%Y-%m-%d}<br>adjClose: $%{y:,.2f}<extra></extra>",
+            line=dict(color=line_color, width=2),
+            hovertemplate="adjClose  <b>$%{y:,.2f}</b><extra></extra>",
         )
     )
+    live = last_point_trace(ohlc_df["date"], prices, line_color, theme)
+    if live is not None:
+        fig.add_trace(live)
 
-    layout = get_plotly_layout(theme)
-    layout["height"] = 280
-    layout["title"] = dict(
-        text=f"{ticker} — Adjusted Close Price",
-        font=dict(family="Inter, sans-serif", size=13, color=title_color),
-        x=0,
-        xanchor="left",
-    )
-    layout["yaxis"]["tickprefix"] = "$"
     fig.update_layout(**layout)
     return fig

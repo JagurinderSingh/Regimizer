@@ -3,12 +3,12 @@
 import pandas as pd
 import plotly.graph_objects as go
 
-from charts.theme import get_plotly_layout
+from charts.theme import build_area_scatter, get_plotly_layout, last_point_trace
 
 METRIC_LINE_COLORS = {
-    "return": "#3B82F6",
+    "return": "#0EA5E9",
     "volatility": "#F59E0B",
-    "volume": "#8B5CF6",
+    "volume": "#D946EF",
 }
 
 
@@ -25,29 +25,28 @@ def build_percentile_chart(
     if "date" not in metrics_df.columns or percentile_col not in metrics_df.columns:
         raise ValueError(f"Metrics DataFrame must contain 'date' and '{percentile_col}'.")
 
-    title_color = "#0F172A" if theme == "light" else "#F1F5F9"
-
     fig = go.Figure()
     fig.add_trace(
-        go.Scatter(
+        build_area_scatter(
+            color=line_color,
+            theme=theme,
+            fill="tozeroy",
             x=metrics_df["date"],
             y=metrics_df[percentile_col],
             mode="lines",
             name=title,
-            line=dict(color=line_color, width=1.5),
-            hovertemplate="%{x|%Y-%m-%d}<br>Percentile: %{y:.2f}%<extra></extra>",
+            line=dict(color=line_color, width=1.75),
+            hovertemplate="Percentile  <b>%{y:.2f}%</b><extra></extra>",
         )
     )
+    live = last_point_trace(metrics_df["date"], metrics_df[percentile_col], line_color, theme)
+    if live is not None:
+        fig.add_trace(live)
 
     layout = get_plotly_layout(theme)
-    layout["height"] = 200
-    layout["title"] = dict(
-        text=title,
-        font=dict(family="Inter, sans-serif", size=13, color=title_color),
-        x=0,
-        xanchor="left",
-    )
+    layout["height"] = 210
     layout["yaxis"]["range"] = [0, 100]
     layout["yaxis"]["ticksuffix"] = "%"
+    layout["yaxis"]["tickvals"] = [0, 25, 50, 75, 100]
     fig.update_layout(**layout)
     return fig
