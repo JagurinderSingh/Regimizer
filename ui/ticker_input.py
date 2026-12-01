@@ -43,9 +43,28 @@ def match_tickers(
     return candidates.drop_duplicates(subset=["ticker"]).head(limit).reset_index(drop=True)
 
 
+def _open_key(target_key: str) -> str:
+    """Session-state key holding whether the suggestion dropdown is open."""
+    return f"{target_key}_open"
+
+
+def _on_user_edit(target_key: str) -> None:
+    """Fires only when the user edits the box (typing, deleting, clearing).
+
+    Opening is an explicit event, not something inferred by comparing strings,
+    so seeded/programmatic values never open the dropdown.
+    """
+    st.session_state[_open_key(target_key)] = True
+
+
 def _select_ticker(target_key: str, ticker: str) -> None:
-    """Callback to populate the ticker input with a clicked suggestion."""
+    """Callback for a clicked suggestion: fill the box and close the dropdown.
+
+    Closing is unconditional. It does NOT depend on whether the chosen ticker
+    equals what was typed, or is a prefix of other tickers (GLD vs GLDB/GLDM).
+    """
     st.session_state[target_key] = ticker
+    st.session_state[_open_key(target_key)] = False
 
 
 def _format_suggestion_label(row: pd.Series) -> str:
@@ -72,9 +91,14 @@ def ticker_name_input(
     tickers_df: pd.DataFrame | None = None,
     key: str = "ticker_input",
 ) -> str:
-    """Render an uppercase ticker input with live top-5 metadata dropdown beneath it."""
+    """Render an uppercase ticker input with live top-5 metadata dropdown beneath it.
+
+    The box starts empty and the dropdown stays closed until the user types.
+    """
+    open_key = _open_key(key)
     if key not in st.session_state:
-        st.session_state[key] = "AAPL"
+        st.session_state[key] = ""
+    st.session_state.setdefault(open_key, False)
 
     raw_value = st.text_input(
         "Ticker",
@@ -82,23 +106,26 @@ def ticker_name_input(
         type="search",
         live="300ms",
         placeholder="Search ticker (e.g. GLD, AMZN)...",
+        on_change=_on_user_edit,
+        args=(key,),
     )
     clean_ticker = (raw_value or "").strip().upper()
 
-    matches = match_tickers(clean_ticker, tickers_df, limit=5)
-    if not matches.empty:
-        is_exact_only = len(matches) == 1 and matches.iloc[0]["ticker"] == clean_ticker
-        if not is_exact_only:
-            with st.container(key=f"{key}_dropdown"):
-                for idx, row in matches.iterrows():
-                    symbol = str(row["ticker"])
-                    st.button(
-                        _format_suggestion_label(row),
-                        icon=":material/show_chart:",
-                        key=f"{key}_sug_{idx}_{symbol}",
-                        width="stretch",
-                        on_click=_select_ticker,
-                        args=(key, symbol),
-                    )
+    if st.session_state[open_key] and clean_ticker:
+        matches = match_tickers(clean_ticker, tickers_df, limit=5)
+        if not matches.empty:
+            is_exact_only = len(matches) == 1 and matches.iloc[0]["ticker"] == clean_ticker
+            if not is_exact_only:
+                with st.container(key=f"{key}_dropdown"):
+                    for idx, row in matches.iterrows():
+                        symbol = str(row["ticker"])
+                        st.button(
+                            _format_suggestion_label(row),
+                            icon=":material/show_chart:",
+                            key=f"{key}_sug_{idx}_{symbol}",
+                            width="stretch",
+                            on_click=_select_ticker,
+                            args=(key, symbol),
+                        )
 
     return clean_ticker
