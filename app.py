@@ -6,6 +6,7 @@ import html
 import pandas as pd
 import streamlit as st
 
+from charts.crosshair_sync import CROSSHAIR_SYNC_HTML
 from charts.percentile_charts import METRIC_LINE_COLORS, build_percentile_chart
 from charts.price_chart import build_price_chart
 from data.tickers_registry import get_tiingo_tickers
@@ -108,6 +109,8 @@ _BASE_CSS = """
 }
 
 /* ---------- chrome ---------- */
+/* The CSS/JS bootstrap element must take no space (it carries the crosshair script). */
+.stElementContainer:has(> [data-testid="stHtml"] > style) { display: none !important; }
 #MainMenu { visibility: hidden; }
 footer { visibility: hidden; }
 header[data-testid="stHeader"],
@@ -600,7 +603,13 @@ def inject_theme_css(theme: str) -> None:
     """Inject Aurora CSS tokens and widget overrides for dark or light mode."""
     t = THEME_TOKENS["light"] if theme == "light" else THEME_TOKENS["dark"]
     root_vars = "\n".join(f"--{k.replace('_', '-')}: {v};" for k, v in t.items())
-    st.html(f"<style>\n{_FONT_IMPORT}\n:root {{\n{root_vars}\n}}\n{_BASE_CSS}\n</style>")
+    # The crosshair-sync <script> rides along in this existing (zero-height) element so no
+    # extra element / layout gap is added. It is a singleton, so re-injection is harmless.
+    st.html(
+        f"<style>\n{_FONT_IMPORT}\n:root {{\n{root_vars}\n}}\n{_BASE_CSS}\n</style>"
+        + CROSSHAIR_SYNC_HTML,
+        unsafe_allow_javascript=True,
+    )
 
 
 @st.cache_data(ttl=86400, max_entries=1, show_spinner=False)
