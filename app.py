@@ -14,7 +14,7 @@ from data.tiingo_data_fetcher import fetch_ohlcv_data
 from metrics.returns_percentile import returns_percentile
 from metrics.volatility_percentile import volatility_percentile
 from metrics.volume_percentile import volume_percentile
-from ui.date_input import compute_date_bounds, end_date_input, start_date_input
+from ui.date_input import compute_date_bounds, end_date_input, start_date_input, validate_date_range
 from ui.ticker_input import lookup_ticker, ticker_name_input
 from ui.window_input import window_length_input
 
@@ -881,7 +881,7 @@ with st.container(key="command_bar"):
     with col_start:
         selected_start = start_date_input(date_bounds, key="start_date_input")
     with col_end:
-        selected_end = end_date_input(date_bounds, selected_start, key="end_date_input")
+        selected_end = end_date_input(date_bounds, key="end_date_input")
     with col_window:
         selected_window = window_length_input(key="window_input")
     with col_compute:
@@ -908,19 +908,8 @@ if compute_clicked:
     live_ticker = (st.session_state.get("ticker_input") or selected_ticker or "").strip().upper()
     if not live_ticker or date_bounds is None or live_ticker != date_bounds.ticker:
         st.error("Please select a valid ticker from the list first.", title="Invalid Input")
-    elif selected_start is None or selected_end is None:
-        st.error("Please pick a start and end date.", title="Invalid Date Range")
-    elif not (
-        date_bounds.min_date <= selected_start <= date_bounds.max_date
-        and date_bounds.min_date <= selected_end <= date_bounds.max_date
-    ):
-        st.error(
-            f"{live_ticker} has data from {date_bounds.min_date.isoformat()} "
-            f"to {date_bounds.max_date.isoformat()}. Choose dates inside that range.",
-            title="Date Out of Range",
-        )
-    elif selected_start >= selected_end:
-        st.error("Start date must be earlier than end date.", title="Invalid Date Range")
+    elif (range_error := validate_date_range(date_bounds, selected_start, selected_end)) is not None:
+        st.error(range_error[1], title=range_error[0])
     else:
         st.session_state["active_query"] = {
             "ticker": live_ticker,
