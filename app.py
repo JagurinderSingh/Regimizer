@@ -13,8 +13,8 @@ from data.tiingo_data_fetcher import fetch_ohlcv_data
 from metrics.returns_percentile import returns_percentile
 from metrics.volatility_percentile import volatility_percentile
 from metrics.volume_percentile import volume_percentile
-from ui.date_input import end_date_input, start_date_input
-from ui.ticker_input import ticker_name_input
+from ui.date_input import compute_date_bounds, end_date_input, start_date_input
+from ui.ticker_input import lookup_ticker, ticker_name_input
 from ui.window_input import window_length_input
 
 st.set_page_config(
@@ -292,6 +292,22 @@ label {
     border-color: var(--accent-primary) !important;
     color: var(--accent-text) !important;
 }
+
+/* ---------- locked (disabled) states ---------- */
+[data-testid="stDateInputField"]:has(input:disabled),
+[data-testid="stDateInputField"][aria-disabled="true"] { opacity: 0.45; cursor: not-allowed; }
+[data-testid="stDateInputField"]:has(input:disabled) * { cursor: not-allowed !important; }
+.st-key-compute_btn button:disabled,
+.st-key-compute_btn button[disabled] {
+    background: var(--bg-surface) !important;
+    color: var(--text-muted) !important;
+    box-shadow: none !important;
+    opacity: 0.6;
+    cursor: not-allowed !important;
+    transform: none !important;
+    filter: none !important;
+}
+.st-key-compute_btn button:disabled p { color: var(--text-muted) !important; }
 
 /* ---------- ticker autocomplete ---------- */
 .st-key-ticker_input { width: 100% !important; max-width: 100% !important; }
@@ -840,10 +856,23 @@ with st.container(key="command_bar"):
 
     with col_ticker:
         selected_ticker = ticker_name_input(tickers_df=tickers_df, key="ticker_input")
+
+    # A ticker is valid only if it exactly matches the registry. Its coverage window
+    # (startDate..endDate) is what the date pickers allow. No valid ticker -> locked.
+    # (If the registry itself failed to load, validation is impossible, so any typed
+    # ticker is accepted with fallback bounds instead of locking the app forever.)
+    ticker_row = lookup_ticker(tickers_df, selected_ticker)
+    if ticker_row is not None:
+        date_bounds = compute_date_bounds(selected_ticker, ticker_row)
+    elif tickers_df is None and selected_ticker:
+        date_bounds = compute_date_bounds(selected_ticker, None)
+    else:
+        date_bounds = None
+
     with col_start:
-        selected_start = start_date_input(key="start_date_input")
+        selected_start = start_date_input(date_bounds, key="start_date_input")
     with col_end:
-        selected_end = end_date_input(key="end_date_input")
+        selected_end = end_date_input(date_bounds, key="end_date_input")
     with col_window:
         selected_window = window_length_input(key="window_input")
     with col_compute:
@@ -853,6 +882,7 @@ with st.container(key="command_bar"):
             type="primary",
             width="stretch",
             key="compute_btn",
+            disabled=date_bounds is None or selected_start is None or selected_end is None,
         )
     with col_theme:
         theme_icon = ":material/light_mode:" if active_theme == "dark" else ":material/dark_mode:"
@@ -867,8 +897,19 @@ with st.container(key="command_bar"):
 # --- Handle Compute Action ---
 if compute_clicked:
     live_ticker = (st.session_state.get("ticker_input") or selected_ticker or "").strip().upper()
-    if not live_ticker:
-        st.error("Please enter a valid ticker symbol.", title="Invalid Input")
+    if not live_ticker or date_bounds is None or live_ticker != date_bounds.ticker:
+        st.error("Please select a valid ticker from the list first.", title="Invalid Input")
+    elif selected_start is None or selected_end is None:
+        st.error("Please pick a start and end date.", title="Invalid Date Range")
+    elif not (
+        date_bounds.min_date <= selected_start <= date_bounds.max_date
+        and date_bounds.min_date <= selected_end <= date_bounds.max_date
+    ):
+        st.error(
+            f"{live_ticker} has data from {date_bounds.min_date.isoformat()} "
+            f"to {date_bounds.max_date.isoformat()}. Choose dates inside that range.",
+            title="Date Out of Range",
+        )
     elif selected_start >= selected_end:
         st.error("Start date must be earlier than end date.", title="Invalid Date Range")
     else:

@@ -43,6 +43,35 @@ def match_tickers(
     return candidates.drop_duplicates(subset=["ticker"]).head(limit).reset_index(drop=True)
 
 
+def lookup_ticker(tickers_df: pd.DataFrame | None, ticker: str) -> pd.Series | None:
+    """Return the registry row for `ticker` if it is an exact, valid symbol, else None.
+
+    This is the single source of truth for "is this a valid ticker?". Matching is
+    exact (case-insensitive, whitespace-trimmed); partial matches are NOT valid.
+    If the registry lists the symbol more than once, the row with the latest
+    endDate (then earliest startDate) wins, the same preference the dropdown uses.
+    """
+    clean = (ticker or "").strip().upper()
+    if not clean or tickers_df is None or tickers_df.empty or "ticker" not in tickers_df.columns:
+        return None
+
+    rows = tickers_df[tickers_df["ticker"].astype(str).str.upper() == clean]
+    if rows.empty:
+        return None
+    if len(rows) > 1:
+        end = rows["endDate"].fillna("").astype(str) if "endDate" in rows.columns else ""
+        start = rows["startDate"].fillna("9999").astype(str) if "startDate" in rows.columns else ""
+        rows = rows.assign(_end=end, _start=start).sort_values(
+            by=["_end", "_start"], ascending=[False, True]
+        )
+    return rows.iloc[0]
+
+
+def _resolved_key(target_key: str) -> str:
+    """Session-state key remembering which valid ticker the rest of the app last saw."""
+    return f"{target_key}_resolved"
+
+
 def _open_key(target_key: str) -> str:
     """Session-state key holding whether the suggestion dropdown is open."""
     return f"{target_key}_open"
@@ -127,5 +156,18 @@ def ticker_name_input(
                             on_click=_select_ticker,
                             args=(key, symbol),
                         )
+
+    # The rest of the app (date pickers, Compute) depends on whether the box holds a
+    # valid ticker. This widget is a fragment, so tell the whole app to rerun, but
+    # only when that validity / identity actually changes, not on every keystroke.
+    if tickers_df is None:
+        resolved = clean_ticker  # registry unavailable: cannot validate, pass text through
+    else:
+        row = lookup_ticker(tickers_df, clean_ticker)
+        resolved = clean_ticker if row is not None else ""
+    resolved_key = _resolved_key(key)
+    if st.session_state.get(resolved_key, "") != resolved:
+        st.session_state[resolved_key] = resolved
+        st.rerun(scope="app")
 
     return clean_ticker

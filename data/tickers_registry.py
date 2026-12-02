@@ -49,4 +49,11 @@ def get_tiingo_tickers() -> pd.DataFrame:
     df = df.dropna(subset=["ticker"]).copy()
     df["ticker"] = df["ticker"].astype(str).str.strip().str.upper()
     df = df[df["ticker"] != ""].reset_index(drop=True)
+
+    # Coverage dates drive the date pickers: normalise to ISO "YYYY-MM-DD" strings
+    # (unparseable / missing values become NaN) so every consumer parses them identically.
+    for col in ("startDate", "endDate"):
+        if col in df.columns:
+            parsed = pd.to_datetime(df[col], errors="coerce")
+            df[col] = parsed.dt.strftime("%Y-%m-%d")
     return df
