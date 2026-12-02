@@ -1,8 +1,12 @@
 """Streamlit calendar date-picker widgets whose range follows the selected ticker.
 
-The pickers are locked until a valid ticker is chosen. Once it is, both pickers
-are limited to that ticker's data coverage (registry ``startDate`` .. ``endDate``)
-and pre-select the full coverage, so the user never has to look it up.
+The inputs are strictly sequential:
+
+1. Ticker  - must be a valid registry symbol; until then both pickers are locked.
+2. Start   - unlocks with a valid ticker; selectable days are the ticker's coverage
+             (registry ``startDate`` .. ``endDate``), everything else is disabled.
+3. End     - unlocks once a start date is chosen; selectable days run from the
+             chosen start date up to the ticker's last data day.
 """
 
 from __future__ import annotations
@@ -83,34 +87,78 @@ def compute_date_bounds(
     return DateBounds(ticker, start, end, from_registry=complete)
 
 
-def _picker(label: str, key: str, bounds: DateBounds | None, default: str) -> date | None:
-    """Render one date picker; locked and empty when there is no valid ticker."""
-    st.markdown(_UPPERCASE_PLACEHOLDER_CSS, unsafe_allow_html=True)  # <-- added
-    if bounds is None:
-        st.date_input(label, value=None, disabled=True, key=f"{key}__locked")
-        return None
+def _picker_css() -> None:
+    st.markdown(_UPPERCASE_PLACEHOLDER_CSS, unsafe_allow_html=True)
 
-    chosen_default = bounds.min_date if default == "min" else bounds.max_date
-    # The ticker and range are part of the widget key, so switching ticker always
-    # builds a fresh widget at the new default and can never hold an out-of-range date.
-    widget_key = f"{key}__{bounds.ticker}__{bounds.min_date.isoformat()}__{bounds.max_date.isoformat()}"
-    selected = st.date_input(
-        label,
-        value=chosen_default,
-        min_value=bounds.min_date,
-        max_value=bounds.max_date,
-        key=widget_key,
-    )
+
+def _as_date(selected: Any) -> date | None:
+    """Normalise whatever st.date_input returns into a single date (or None)."""
     if isinstance(selected, (tuple, list)):
         selected = selected[0] if selected else None
     return selected
 
 
 def start_date_input(bounds: DateBounds | None, key: str = "start_date_input") -> date | None:
-    """Start-date picker: earliest selectable day is the ticker's first data day (pre-selected)."""
-    return _picker("Start Date", key, bounds, default="min")
+    """Step 2 of the flow: Start-date picker.
+
+    - Locked (disabled, empty) until a valid ticker is chosen.
+    - Once unlocked it starts EMPTY; the user must pick a day themselves.
+    - Selectable days: the ticker's first data day .. its last data day. Everything
+      outside that window is disabled in the calendar.
+    """
+    _picker_css()
+    if bounds is None:
+        st.date_input("Start Date", value=None, disabled=True, key=f"{key}__locked")
+        return None
+
+    # Ticker and range are part of the key: switching ticker builds a fresh, empty
+    # widget, so a stale date from the previous ticker can never survive.
+    widget_key = f"{key}__{bounds.ticker}__{bounds.min_date.isoformat()}__{bounds.max_date.isoformat()}"
+    selected = st.date_input(
+        "Start Date",
+        value=None,
+        min_value=bounds.min_date,
+        max_value=bounds.max_date,
+        key=widget_key,
+    )
+    return _as_date(selected)
 
 
-def end_date_input(bounds: DateBounds | None, key: str = "end_date_input") -> date | None:
-    """End-date picker: latest selectable day is the ticker's last data day (pre-selected)."""
-    return _picker("End Date", key, bounds, default="max")
+def end_date_input(
+    bounds: DateBounds | None,
+    start: date | None = None,
+    key: str = "end_date_input",
+) -> date | None:
+    """Step 3 of the flow: End-date picker.
+
+    - Locked until a valid ticker AND a valid start date have been chosen.
+    - Selectable days: the chosen start date .. the ticker's last data day.
+    - Opens pre-selected on the last data day (a valid value); the user can change it
+      to anything inside the window. If they later move the start date past a
+      previously chosen end date, the end falls back to the last data day.
+    """
+    _picker_css()
+    if bounds is None or start is None or not (bounds.min_date <= start <= bounds.max_date):
+        st.date_input("End Date", value=None, disabled=True, key=f"{key}__locked")
+        return None
+
+    # The start date is part of the key because the picker's minimum depends on it.
+    widget_key = (
+        f"{key}__{bounds.ticker}__{start.isoformat()}__{bounds.max_date.isoformat()}"
+    )
+    memory_key = f"{key}__last_choice__{bounds.ticker}"
+    remembered = st.session_state.get(memory_key)
+    default = remembered if isinstance(remembered, date) and start <= remembered <= bounds.max_date else bounds.max_date
+
+    selected = _as_date(
+        st.date_input(
+            "End Date",
+            value=default,
+            min_value=start,
+            max_value=bounds.max_date,
+            key=widget_key,
+        )
+    )
+    if selected is not None:
+        st.session_state[memory_key] = selected
+    return selected

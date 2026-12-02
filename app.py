@@ -881,7 +881,7 @@ with st.container(key="command_bar"):
     with col_start:
         selected_start = start_date_input(date_bounds, key="start_date_input")
     with col_end:
-        selected_end = end_date_input(date_bounds, key="end_date_input")
+        selected_end = end_date_input(date_bounds, selected_start, key="end_date_input")
     with col_window:
         selected_window = window_length_input(key="window_input")
     with col_compute:
