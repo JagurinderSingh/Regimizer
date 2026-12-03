@@ -491,6 +491,7 @@ div[data-baseweb="calendar"] [aria-selected="true"] * {
     overflow: hidden;
     display: flex; flex-direction: column; gap: 16px;
     min-height: 150px;
+    height: 100%; box-sizing: border-box;
     padding: 18px 20px 16px;
     background-color: var(--bg-elevated);
     border: 1px solid var(--border-subtle);
@@ -513,15 +514,25 @@ div[data-baseweb="calendar"] [aria-selected="true"] * {
     background: color-mix(in srgb, var(--kpi) 14%, transparent);
     border: 1px solid color-mix(in srgb, var(--kpi) 24%, transparent);
 }
-.rg-kpi-body { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
-.rg-kpi-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.rg-kpi-body { flex: 1 1 auto; display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.rg-kpi-row { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
 .rg-kpi-value {
     font-size: 34px; font-weight: 700; letter-spacing: -0.035em; line-height: 1;
     font-variant-numeric: tabular-nums;
     color: var(--text-primary);
 }
 .rg-kpi-sub { font-size: 12.5px; color: var(--text-muted); margin-top: 9px; font-variant-numeric: tabular-nums; }
-.rg-spark { flex: 0 1 auto; min-width: 0; max-width: 46%; height: auto; opacity: 0.95; }
+.rg-spark { flex: 0 0 auto; width: 101px; min-width: 0; max-width: none; height: auto; opacity: 0.95; }
+.rg-pill, .rg-kpi-value { white-space: nowrap; }
+
+/* equal-height KPI cards: stretch the Streamlit wrappers around each card */
+[data-testid="stHorizontalBlock"]:has(.rg-kpi) { align-items: stretch; }
+[data-testid="stColumn"]:has(.rg-kpi) { align-self: stretch; }
+[data-testid="stColumn"]:has(.rg-kpi) > [data-testid="stVerticalBlock"],
+[data-testid="stColumn"]:has(.rg-kpi) .stElementContainer,
+[data-testid="stColumn"]:has(.rg-kpi) [data-testid="stHtml"] {
+    height: 100%;
+}
 
 /* ---------- chart cards ---------- */
 [class*="st-key-card_"] {
