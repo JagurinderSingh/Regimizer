@@ -3,7 +3,13 @@
 import pandas as pd
 import plotly.graph_objects as go
 
-from charts.theme import build_area_scatter, get_plotly_layout, last_point_trace
+from charts.theme import (
+    build_area_scatter,
+    get_plotly_layout,
+    last_point_trace,
+    padded_x_range,
+    time_range,
+)
 
 METRIC_LINE_COLORS = {
     "return": "#0EA5E9",
@@ -18,8 +24,13 @@ def build_percentile_chart(
     title: str,
     line_color: str,
     theme: str = "dark",
+    x_range: tuple | None = None,
 ) -> go.Figure:
-    """Build a pure 0-100 percentile line chart without threshold lines or bands."""
+    """Build a pure 0-100 percentile line chart without threshold lines or bands.
+
+    x_range is the (start, end) timeline to show; it defaults to the span of metrics_df["date"],
+    so the rolling-window warm-up (NaN percentiles) stays part of the visible timeline.
+    """
     if metrics_df is None or metrics_df.empty:
         raise ValueError("Metrics DataFrame is empty.")
     if "date" not in metrics_df.columns or percentile_col not in metrics_df.columns:
@@ -45,6 +56,9 @@ def build_percentile_chart(
 
     layout = get_plotly_layout(theme)
     layout["height"] = 210
+    x_axis_range = padded_x_range(x_range if x_range is not None else time_range(metrics_df["date"]))
+    if x_axis_range is not None:
+        layout["xaxis"]["range"] = x_axis_range
     layout["yaxis"]["range"] = [0, 100]
     layout["yaxis"]["ticksuffix"] = "%"
     layout["yaxis"]["tickvals"] = [0, 25, 50, 75, 100]

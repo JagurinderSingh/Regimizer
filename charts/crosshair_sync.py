@@ -5,6 +5,13 @@ charts with a dashed vertical line and a dot in that chart's own line colour.
 Charts that have no value for that date (e.g. the first N days of a rolling
 N-day window, where the percentile is still NaN) show no marking at all.
 
+The hovered date is driven by the pointer position over the whole chart box, not only by
+Plotly's own hover (which stops the instant the cursor leaves the plot area). The pointer's x
+position is mapped to the nearest date on that chart's full timeline and clamped to its first
+and last date, so the markings stay on the first/last point while the cursor is over the
+axis labels or the margin, and clear only when the cursor really leaves the chart. Plotly's
+own hover events are kept as a fallback for touch input.
+
 Why this is JavaScript: ``st.plotly_chart`` renders every figure in its own
 isolated React component and does not expose hover events to Python, so the
 only place the charts can be linked is the browser.
@@ -95,13 +102,21 @@ CROSSHAIR_SYNC_JS = r"""
     if (c && c.xRef === t.x && c.yRef === t.y) { return c; }
     var xs = decode(t.x), ys = decode(t.y);
     if (!xs || !ys) { return null; }
-    var map = new Map();
+    var map = new Map(), pts = [];
     for (var i = 0; i < xs.length; i++) {
+      var k = dateKey(xs[i]);
+      if (!k) { continue; }
+      var ms = Date.parse(k + 'T00:00:00Z');
+      if (isFinite(ms)) { pts.push({ t: ms, k: k }); }
       var v = ys[i];
-      if (v !== null && v !== undefined && isFinite(v)) { map.set(dateKey(xs[i]), +v); }
+      if (v !== null && v !== undefined && isFinite(v)) { map.set(k, +v); }
     }
+    // Full timeline (including NaN warm-up dates), ascending, for pointer -> date lookup.
+    pts.sort(function (a, b) { return a.t - b.t; });
+    var times = new Float64Array(pts.length), keys = new Array(pts.length);
+    for (var j = 0; j < pts.length; j++) { times[j] = pts[j].t; keys[j] = pts[j].k; }
     c = gd.__rgSeries = {
-      xRef: t.x, yRef: t.y, map: map,
+      xRef: t.x, yRef: t.y, map: map, times: times, keys: keys,
       color: t.line.color || '#A78BFA', ring: ringOf(gd)
     };
     return c;
@@ -193,7 +208,48 @@ CROSSHAIR_SYNC_JS = r"""
   function schedule() { if (!state.raf) { state.raf = requestAnimationFrame(render); } }
 
   var unhoverTimer = 0;
+
+  // Nearest date on the chart's full timeline, clamped to its first / last date.
+  function nearestKey(s, ms) {
+    var t = s.times, n = t.length;
+    if (!n) { return null; }
+    if (ms <= t[0]) { return s.keys[0]; }
+    if (ms >= t[n - 1]) { return s.keys[n - 1]; }
+    var lo = 0, hi = n - 1;
+    while (hi - lo > 1) {
+      var mid = (lo + hi) >> 1;
+      if (t[mid] <= ms) { lo = mid; } else { hi = mid; }
+    }
+    return (ms - t[lo] <= t[hi] - ms) ? s.keys[lo] : s.keys[hi];
+  }
+
+  // Pointer x (client px) -> time in ms on the chart's x axis, valid anywhere over the chart box.
+  function pointerTime(gd, clientX) {
+    var fl = gd._fullLayout, xa = fl && fl.xaxis, host = gd.querySelector('.svg-container');
+    if (!xa || !host || typeof xa.p2l !== 'function') { return null; }
+    var ms = xa.p2l(clientX - host.getBoundingClientRect().left - xa._offset);
+    return typeof ms === 'number' && isFinite(ms) ? ms : null;
+  }
+
+  // Mouse / pen: the pointer is the single source of truth while it is over the chart.
+  function onPointer(gd, e) {
+    if (e.pointerType === 'touch') { return; }      // touch keeps using Plotly's hover events
+    gd.__rgInside = true;
+    var s = seriesOf(gd);
+    var ms = s ? pointerTime(gd, e.clientX) : null;
+    var key = ms === null ? null : nearestKey(s, ms);
+    if (!key) { return; }
+    clearTimeout(unhoverTimer);
+    if (state.key === key && state.src === gd) { return; }
+    state.key = key; state.src = gd; schedule();
+  }
+  function onPointerLeave(gd) {
+    gd.__rgInside = false;
+    onLeave(gd);
+  }
+
   function onHover(gd, ev) {
+    if (gd.__rgInside) { return; }                  // pointer handler is authoritative
     var p = ev && ev.points && ev.points[0];
     if (!p) { return; }
     var key = dateKey(p.x);
@@ -209,6 +265,7 @@ CROSSHAIR_SYNC_JS = r"""
   // blank margin past the last date) and also momentarily between two neighbouring
   // points. Debounce so only a real "no point under the cursor" clears the markings.
   function onUnhover(gd) {
+    if (gd.__rgInside) { return; }
     clearTimeout(unhoverTimer);
     unhoverTimer = setTimeout(function () { onLeave(gd); }, 90);
   }
@@ -223,7 +280,11 @@ CROSSHAIR_SYNC_JS = r"""
     }
     if (!gd.__rgLeaveBound) {
       gd.__rgLeaveBound = true;
-      gd.addEventListener('mouseleave', function () { onLeave(gd); });
+      gd.addEventListener('pointermove', function (e) { onPointer(gd, e); });
+      gd.addEventListener('pointerleave', function (e) {
+        if (e.pointerType !== 'touch') { onPointerLeave(gd); }
+      });
+      gd.addEventListener('mouseleave', function () { onPointerLeave(gd); });
     }
   }
 

@@ -3,15 +3,25 @@
 import pandas as pd
 import plotly.graph_objects as go
 
-from charts.theme import build_area_scatter, get_plotly_layout, last_point_trace
+from charts.theme import (
+    build_area_scatter,
+    get_plotly_layout,
+    last_point_trace,
+    padded_x_range,
+    time_range,
+)
 
 
 def build_price_chart(
     ohlc_df: pd.DataFrame,
     ticker: str,
     theme: str = "dark",
+    x_range: tuple | None = None,
 ) -> go.Figure:
-    """Build an adjClose price line chart without mutating ohlc_df."""
+    """Build an adjClose price line chart without mutating ohlc_df.
+
+    x_range is the (start, end) timeline to show; it defaults to the span of ohlc_df["date"].
+    """
     if ohlc_df is None or ohlc_df.empty:
         raise ValueError("OHLCV DataFrame is empty.")
     if "date" not in ohlc_df.columns or "adjClose" not in ohlc_df.columns:
@@ -25,6 +35,9 @@ def build_price_chart(
     layout = get_plotly_layout(theme)
     layout["height"] = 300
     layout["yaxis"]["tickprefix"] = "$"
+    x_axis_range = padded_x_range(x_range if x_range is not None else time_range(ohlc_df["date"]))
+    if x_axis_range is not None:
+        layout["xaxis"]["range"] = x_axis_range
 
     valid = prices.dropna()
     if not valid.empty:

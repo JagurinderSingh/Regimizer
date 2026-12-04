@@ -9,6 +9,7 @@ import streamlit as st
 from charts.crosshair_sync import CROSSHAIR_SYNC_HTML
 from charts.percentile_charts import METRIC_LINE_COLORS, build_percentile_chart
 from charts.price_chart import build_price_chart
+from charts.theme import time_range
 from data.tickers_registry import get_tiingo_tickers
 from data.tiingo_data_fetcher import fetch_ohlcv_data
 from metrics.returns_percentile import returns_percentile
@@ -981,6 +982,8 @@ else:
             ret_df = returns_percentile(ohlc_df, q_window)
             vol_df = volatility_percentile(ohlc_df, q_window)
             volm_df = volume_percentile(ohlc_df, q_window)
+            # One shared timeline for every chart (the fetched range, incl. the rolling warm-up).
+            chart_x_range = time_range(ohlc_df["date"])
     except Exception as exc:
         st.error(str(exc), title="Computation Error")
         st.stop()
@@ -1076,7 +1079,7 @@ else:
                     else "",
                 )
             )
-            price_fig = build_price_chart(ohlc_df, q_ticker, theme=active_theme)
+            price_fig = build_price_chart(ohlc_df, q_ticker, theme=active_theme, x_range=chart_x_range)
             st.plotly_chart(
                 price_fig,
                 width="stretch",
@@ -1113,6 +1116,7 @@ else:
             f"Return Percentile ({q_window}d)",
             METRIC_LINE_COLORS["return"],
             theme=active_theme,
+            x_range=chart_x_range,
         )
         st.plotly_chart(
             ret_fig,
@@ -1136,6 +1140,7 @@ else:
             f"Volatility Percentile ({q_window}d)",
             METRIC_LINE_COLORS["volatility"],
             theme=active_theme,
+            x_range=chart_x_range,
         )
         st.plotly_chart(
             vol_fig,
@@ -1159,6 +1164,7 @@ else:
             f"Volume Percentile ({q_window}d)",
             METRIC_LINE_COLORS["volume"],
             theme=active_theme,
+            x_range=chart_x_range,
         )
         st.plotly_chart(
             volm_fig,

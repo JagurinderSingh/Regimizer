@@ -9,6 +9,12 @@ import plotly.graph_objects as go
 FONT_FAMILY = "Inter, -apple-system, 'Segoe UI', sans-serif"
 TRANSPARENT = "rgba(0,0,0,0)"
 
+# Gap (px) between the plot area and the tick labels on both axes.
+TICK_LABEL_STANDOFF = 8
+# Breathing room added to each end of the time axis, as a fraction of the date span. It keeps the
+# first/last points off the very edge of the hover area and leaves room for the last-point marker.
+X_RANGE_PAD = 0.005
+
 
 def hex_to_rgba(color: str, alpha: float) -> str:
     """Convert '#RRGGBB' to an 'rgba(r,g,b,a)' string."""
@@ -32,6 +38,7 @@ def _build_layout(
         showline=False,
         zeroline=False,
         ticks="",
+        ticklabelstandoff=TICK_LABEL_STANDOFF,
         tickfont=dict(family=FONT_FAMILY, size=11, color=muted),
     )
     return dict(
@@ -92,6 +99,40 @@ PLOTLY_LAYOUT_LIGHT: dict[str, Any] = _build_layout(
 )
 
 
+def time_range(dates: Any) -> tuple[pd.Timestamp, pd.Timestamp] | None:
+    """First and last calendar date of a date column (tz-naive); None if it has no valid dates.
+
+    Accepts datetimes or ISO strings, with or without a UTC suffix.
+    """
+    parsed = pd.to_datetime(pd.Series(dates), utc=True, errors="coerce").dropna()
+    if parsed.empty:
+        return None
+    parsed = parsed.dt.tz_localize(None)
+    return parsed.min().normalize(), parsed.max().normalize()
+
+
+def padded_x_range(x_range: tuple[Any, Any] | None) -> list[str] | None:
+    """Explicit x-axis range for a (start, end) pair, with a small symmetric pad on each side.
+
+    An explicit range is used instead of autorange because Plotly pads the autorange for the
+    last-point marker on the right only (about 40 days on a 2-year chart), which leaves a blank
+    strip after the last date and a dead hover zone. Fixing the range also makes every chart span
+    the same timeline, including a percentile chart's NaN warm-up period.
+    """
+    if x_range is None:
+        return None
+    start, end = pd.Timestamp(x_range[0]), pd.Timestamp(x_range[1])
+    if start.tzinfo is not None:
+        start = start.tz_convert("UTC").tz_localize(None)
+    if end.tzinfo is not None:
+        end = end.tz_convert("UTC").tz_localize(None)
+    if end < start:
+        start, end = end, start
+    pad = max((end - start) * X_RANGE_PAD, pd.Timedelta(days=1))
+    fmt = "%Y-%m-%d %H:%M:%S"
+    return [(start - pad).strftime(fmt), (end + pad).strftime(fmt)]
+
+
 def get_plotly_layout(theme: str = "dark") -> dict[str, Any]:
     """Return a fresh copy of the Plotly layout dict for 'dark' or 'light' mode."""
     base = PLOTLY_LAYOUT_LIGHT if theme == "light" else PLOTLY_LAYOUT_DARK
@@ -137,6 +178,8 @@ def last_point_trace(
         y=[y_valid.loc[idx]],
         mode="markers",
         marker=dict(size=9, color=color, line=dict(color=ring, width=2.5)),
+        # The marker sits at the very end of the timeline; never let the plot area clip it.
+        cliponaxis=False,
         hoverinfo="skip",
         showlegend=False,
     )
