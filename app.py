@@ -12,6 +12,7 @@ from charts.price_chart import build_price_chart
 from charts.theme import time_range
 from data.tickers_registry import get_tiingo_tickers
 from data.tiingo_data_fetcher import fetch_ohlcv_data
+from metrics.cagr import PriceGrowth, format_growth, format_price_range, price_growth
 from metrics.returns_percentile import returns_percentile
 from metrics.volatility_percentile import volatility_percentile
 from metrics.volume_percentile import volume_percentile
@@ -778,6 +779,22 @@ def _value_chip(text: str, color: str) -> str:
     return f'<span class="rg-chip" style="--chip:{color}">{html.escape(text)}</span>'
 
 
+_GROWTH_CHIP_COLORS = {"up": "var(--success)", "down": "var(--danger)", "flat": "var(--text-secondary)"}
+
+
+def _price_stat_chips(growth: PriceGrowth) -> str:
+    """Price-card header chips: growth (CAGR / Total Return) then the first -> last adjClose range."""
+    price_range = format_price_range(growth)
+    if price_range is None:
+        return ""
+    return (
+        '<div style="display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:12px">'
+        + _value_chip(format_growth(growth), _GROWTH_CHIP_COLORS[growth.tone])
+        + _value_chip(price_range, "var(--accent-primary)")
+        + "</div>"
+    )
+
+
 def _render_regime_card(
     rows: list[tuple[str, str, float | None]],
     ticker: str,
@@ -1003,6 +1020,7 @@ else:
     latest_volm_perc = _latest_valid(volm_df[volm_perc_col])
     latest_volm_ann = _latest_valid(volm_df[volm_ann_col])
     latest_price = _latest_valid(ohlc_df["adjClose"])
+    price_stats = price_growth(ohlc_df)  # price-chart header only: CAGR / Total Return + first -> last price
 
     # --- Page head ---
     st.html(
@@ -1074,9 +1092,7 @@ else:
                 _card_head(
                     f"{q_ticker} adjusted close",
                     "Dividend- and split-adjusted daily price",
-                    _value_chip(f"${latest_price:,.2f}", "var(--accent-primary)")
-                    if latest_price is not None
-                    else "",
+                    _price_stat_chips(price_stats) if latest_price is not None else "",
                 )
             )
             price_fig = build_price_chart(ohlc_df, q_ticker, theme=active_theme, x_range=chart_x_range)
