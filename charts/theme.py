@@ -79,8 +79,8 @@ def _build_layout(
 
 
 PLOTLY_LAYOUT_DARK: dict[str, Any] = _build_layout(
-    text="#A3A4B3",
-    muted="#6F7080",
+    text="#C3C4D1",
+    muted="#A8A9BA",
     grid="rgba(255,255,255,0.07)",
     spike="rgba(196,181,253,0.45)",
     hover_bg="#1B1B24",
@@ -89,8 +89,8 @@ PLOTLY_LAYOUT_DARK: dict[str, Any] = _build_layout(
 )
 
 PLOTLY_LAYOUT_LIGHT: dict[str, Any] = _build_layout(
-    text="#575A70",
-    muted="#8D91A6",
+    text="#3F4259",
+    muted="#5C607A",
     grid="rgba(16,18,40,0.08)",
     spike="rgba(88,72,214,0.40)",
     hover_bg="#0E0F1A",

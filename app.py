@@ -37,11 +37,11 @@ THEME_TOKENS = {
         "bg_elevated": "#111116",
         "bg_surface": "#18181F",
         "bg_input": "#0C0C10",
-        "border_subtle": "#22232B",
+        "border_subtle": "#2A2C38",
         "border_active": "#383A47",
         "text_primary": "#F5F5F8",
-        "text_secondary": "#A3A4B3",
-        "text_muted": "#6F7080",
+        "text_secondary": "#C3C4D1",
+        "text_muted": "#A8A9BA",
         "text_inverse": "#FFFFFF",
         "accent_primary": "#8B5CF6",
         "accent_primary_hover": "#7C3AED",
@@ -51,6 +51,10 @@ THEME_TOKENS = {
         "success": "#22C55E",
         "danger": "#F43F5E",
         "warning": "#F59E0B",
+        # Text-safe status colours (pill labels) and how much of a chip's own colour its label keeps.
+        "success_text": "#4ADE80",
+        "danger_text": "#FB7185",
+        "chip_mix": "60%",
         "track": "rgba(255, 255, 255, 0.08)",
         "page_bg": (
             "radial-gradient(1100px 560px at 88% -12%, rgba(139, 92, 246, 0.24), transparent 62%), "
@@ -69,11 +73,11 @@ THEME_TOKENS = {
         "bg_elevated": "#FFFFFF",
         "bg_surface": "#F6F6FB",
         "bg_input": "#FFFFFF",
-        "border_subtle": "#E8E9F0",
+        "border_subtle": "#DDDFE9",
         "border_active": "#CFD2DE",
         "text_primary": "#0E0F1A",
-        "text_secondary": "#575A70",
-        "text_muted": "#8D91A6",
+        "text_secondary": "#3F4259",
+        "text_muted": "#5C607A",
         "text_inverse": "#FFFFFF",
         "accent_primary": "#6C5CE7",
         "accent_primary_hover": "#5848D6",
@@ -83,6 +87,9 @@ THEME_TOKENS = {
         "success": "#16A34A",
         "danger": "#E11D48",
         "warning": "#D97706",
+        "success_text": "#166534",
+        "danger_text": "#BE123C",
+        "chip_mix": "45%",
         "track": "rgba(16, 18, 40, 0.07)",
         "page_bg": (
             "radial-gradient(1000px 520px at 90% -14%, rgba(108, 92, 231, 0.14), transparent 62%), "
@@ -300,14 +307,14 @@ label {
 
 /* ---------- locked (disabled) states ---------- */
 [data-testid="stDateInputField"]:has(input:disabled),
-[data-testid="stDateInputField"][aria-disabled="true"] { opacity: 0.45; cursor: not-allowed; }
+[data-testid="stDateInputField"][aria-disabled="true"] { opacity: 0.75; cursor: not-allowed; }
 [data-testid="stDateInputField"]:has(input:disabled) * { cursor: not-allowed !important; }
 .st-key-compute_btn button:disabled,
 .st-key-compute_btn button[disabled] {
     background: var(--bg-surface) !important;
     color: var(--text-muted) !important;
     box-shadow: none !important;
-    opacity: 0.6;
+    opacity: 0.9;
     cursor: not-allowed !important;
     transform: none !important;
     filter: none !important;
@@ -408,7 +415,7 @@ label {
     background-color: color-mix(in srgb, var(--accent-primary) 18%, transparent) !important;
 }
 [data-testid="stDateInputCalendar"] [data-outside-month="true"],
-[data-testid="stDateInputCalendar"] [data-disabled="true"] { color: var(--text-muted) !important; opacity: 0.5; }
+[data-testid="stDateInputCalendar"] [data-disabled="true"] { color: var(--text-muted) !important; opacity: 0.9; }
 [data-testid="stDateInputCalendar"] [data-selected="true"] {
     background: var(--accent-gradient) !important;
     color: #FFFFFF !important;
@@ -438,6 +445,7 @@ div[data-baseweb="calendar"] [aria-selected="true"] * {
     color: #FFFFFF !important;
     border-radius: 10px !important;
 }
+[data-testid="stTooltipIcon"], [data-testid="stTooltipIcon"] svg { color: var(--text-muted) !important; }
 [data-testid="stTooltipContent"] {
     background-color: var(--bg-elevated) !important;
     color: var(--text-primary) !important;
@@ -472,7 +480,7 @@ div[data-baseweb="calendar"] [aria-selected="true"] * {
     display: inline-flex; align-items: center; gap: 6px;
     padding: 5px 10px; border-radius: 999px;
     font-size: 12px; font-weight: 600; line-height: normal;
-    color: var(--chip, var(--accent-text));
+    color: color-mix(in srgb, var(--chip, var(--accent-text)) var(--chip-mix), var(--text-primary));
     background: color-mix(in srgb, var(--chip, var(--accent-primary)) 14%, transparent);
     border: 1px solid color-mix(in srgb, var(--chip, var(--accent-primary)) 24%, transparent);
     font-variant-numeric: tabular-nums;
@@ -483,8 +491,8 @@ div[data-baseweb="calendar"] [aria-selected="true"] * {
     padding: 3px 9px; border-radius: 999px;
     font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums;
 }
-.rg-pill.up   { color: var(--success); background: color-mix(in srgb, var(--success) 14%, transparent); }
-.rg-pill.down { color: var(--danger);  background: color-mix(in srgb, var(--danger) 14%, transparent); }
+.rg-pill.up   { color: var(--success-text); background: color-mix(in srgb, var(--success) 14%, transparent); }
+.rg-pill.down { color: var(--danger-text); background: color-mix(in srgb, var(--danger) 14%, transparent); }
 .rg-pill.flat { color: var(--text-secondary); background: var(--bg-surface); }
 
 /* ---------- KPI cards ---------- */
@@ -508,7 +516,7 @@ div[data-baseweb="calendar"] [aria-selected="true"] * {
 .rg-kpi:hover { border-color: color-mix(in srgb, var(--kpi) 40%, var(--border-subtle)); }
 .rg-kpi > * { position: relative; }
 .rg-kpi-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.rg-kpi-label { font-size: 13px; font-weight: 500; color: var(--text-secondary); }
+.rg-kpi-label { font-size: 13px; font-weight: 600; color: var(--text-secondary); }
 .rg-icon { width: 16px; height: 16px; display: block; }
 .rg-kpi-icon {
     width: 32px; height: 32px; border-radius: 10px; flex: 0 0 auto;
@@ -523,7 +531,7 @@ div[data-baseweb="calendar"] [aria-selected="true"] * {
     font-variant-numeric: tabular-nums;
     color: var(--text-primary);
 }
-.rg-kpi-sub { font-size: 12.5px; color: var(--text-muted); margin-top: 9px; font-variant-numeric: tabular-nums; }
+.rg-kpi-sub { font-size: 12.5px; font-weight: 500; color: var(--text-secondary); margin-top: 9px; font-variant-numeric: tabular-nums; }
 .rg-spark { flex: 0 0 auto; width: 101px; min-width: 0; max-width: none; height: auto; opacity: 0.95; }
 .rg-pill, .rg-kpi-value { white-space: nowrap; }
 

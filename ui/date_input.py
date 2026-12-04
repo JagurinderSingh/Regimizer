@@ -48,11 +48,11 @@ _PICKER_CSS = r"""
   --dp-bg-input: var(--bg-input, #0C0C10);
   --dp-bg-surface: var(--bg-surface, #18181F);
   --dp-bg-elevated: var(--bg-elevated, #111116);
-  --dp-border: var(--border-subtle, #22232B);
+  --dp-border: var(--border-subtle, #2A2C38);
   --dp-border-active: var(--border-active, #383A47);
   --dp-text: var(--text-primary, #F5F5F8);
-  --dp-text-2: var(--text-secondary, #A3A4B3);
-  --dp-muted: var(--text-muted, #6F7080);
+  --dp-text-2: var(--text-secondary, #C3C4D1);
+  --dp-muted: var(--text-muted, #A8A9BA);
   --dp-accent: var(--accent-primary, #8B5CF6);
   --dp-accent-text: var(--accent-text, #C4B5FD);
   --dp-gradient: var(--accent-gradient, linear-gradient(135deg, #8B5CF6 0%, #D946EF 100%));
@@ -139,7 +139,8 @@ _PICKER_CSS = r"""
 .dp-err svg { width: 16px; height: 16px; fill: currentColor; }
 
 /* ---------- locked (no valid ticker yet) ---------- */
-.dp-locked .dp-field { opacity: 0.45; cursor: not-allowed; }
+.dp-locked .dp-field { opacity: 0.75; cursor: not-allowed; }
+.dp-locked .dp-lit, .dp-locked .dp-iconbtn { color: var(--dp-text-2); }
 .dp-locked .dp-field *, .dp-locked .dp-iconbtn { cursor: not-allowed; }
 
 /* ---------- popover ---------- */
@@ -171,9 +172,9 @@ _PICKER_CSS = r"""
 .dp-nav { width: 24px; height: 24px; padding: 1px 6px; flex: none; }
 .dp-nav svg { width: 16px; height: 16px; flex: none; fill: currentColor; }
 .dp-sel { height: 30.4px; padding: 4px; font-size: 14px; font-weight: 500; line-height: 1.6; gap: 2px; }
-.dp-chev { width: 16px; height: 16px; fill: currentColor; color: color-mix(in srgb, var(--dp-muted) 70%, transparent); flex: none; }
+.dp-chev { width: 16px; height: 16px; fill: currentColor; color: color-mix(in srgb, var(--dp-muted) 85%, transparent); flex: none; }
 .dp-nav:hover:not(:disabled), .dp-sel:hover { background-color: var(--dp-bg-surface); }
-.dp-nav:disabled { color: var(--dp-muted); opacity: 0.5; cursor: default; }
+.dp-nav:disabled { color: var(--dp-muted); opacity: 0.8; cursor: default; }
 .dp-nav:focus-visible, .dp-sel:focus-visible, .dp-day:focus-visible {
   outline: 2px solid var(--dp-accent); outline-offset: 0;
 }
@@ -195,7 +196,7 @@ _PICKER_CSS = r"""
   font-variant-numeric: normal;
 }
 .dp-day:hover:not(:disabled) { background-color: color-mix(in srgb, var(--dp-accent) 18%, transparent); }
-.dp-day.dp-out, .dp-day.dp-dis { color: var(--dp-muted); opacity: 0.5; }
+.dp-day.dp-out, .dp-day.dp-dis { color: var(--dp-muted); opacity: 0.9; }
 .dp-day.dp-dis { cursor: default; }
 .dp-day.dp-today { text-decoration: underline; text-decoration-color: var(--dp-today); text-decoration-thickness: 2px; text-underline-offset: 3px; }
 .dp-day.dp-sel-day, .dp-day.dp-sel-day:hover:not(:disabled) {
@@ -226,7 +227,7 @@ _PICKER_CSS = r"""
 }
 .dp-opt:hover:not(.dp-optdis), .dp-opt:focus-visible { background-color: color-mix(in srgb, var(--dp-accent) 18%, transparent); }
 .dp-opt.dp-cur { background-color: color-mix(in srgb, var(--dp-accent) 28%, transparent); font-weight: 600; }
-.dp-opt.dp-optdis { color: var(--dp-muted); opacity: 0.5; cursor: default; }
+.dp-opt.dp-optdis { color: var(--dp-muted); opacity: 0.9; cursor: default; }
 
 @media (prefers-reduced-motion: reduce) {
   .dp-field, .dp-iconbtn, .dp-nav, .dp-sel { transition: none; }
