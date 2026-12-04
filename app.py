@@ -470,8 +470,8 @@ div[data-baseweb="calendar"] [aria-selected="true"] * {
 /* ---------- chips & pills ---------- */
 .rg-chip {
     display: inline-flex; align-items: center; gap: 6px;
-    padding: 3px 10px; border-radius: 999px;
-    font-size: 12px; font-weight: 600; line-height: 1.5;
+    padding: 5px 10px; border-radius: 999px;
+    font-size: 12px; font-weight: 600; line-height: normal;
     color: var(--chip, var(--accent-text));
     background: color-mix(in srgb, var(--chip, var(--accent-primary)) 14%, transparent);
     border: 1px solid color-mix(in srgb, var(--chip, var(--accent-primary)) 24%, transparent);
