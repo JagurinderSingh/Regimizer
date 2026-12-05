@@ -12,6 +12,7 @@ from charts.price_chart import build_price_chart
 from charts.theme import time_range
 from data.tickers_registry import get_tiingo_tickers
 from data.tiingo_data_fetcher import fetch_ohlcv_data
+from exports.zip_export import ZIP_MIME, build_analysis_zip, zip_filename
 from metrics.cagr import PriceGrowth, format_growth, format_price_range, price_growth
 from metrics.returns_percentile import returns_percentile
 from metrics.volatility_percentile import volatility_percentile
@@ -65,6 +66,10 @@ THEME_TOKENS = {
         "shadow_card": "inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 18px 40px -20px rgba(0, 0, 0, 0.7)",
         "shadow_pop": "0 24px 56px -12px rgba(0, 0, 0, 0.75)",
         "btn_shadow": "0 10px 28px -8px rgba(139, 92, 246, 0.70)",
+        # "Download ZIP" pill: diagonal fill, periwinkle -> magenta ring, soft glow.
+        "dl_fill": "linear-gradient(135deg, #4833C9 0%, #4528A6 50%, #411B78 100%)",
+        "dl_ring": "linear-gradient(100deg, #C9C4FB 0%, #BEB2F6 28%, #D077F3 58%, #E85AF5 100%)",
+        "dl_glow": "0 0 0 1.5px rgba(5, 5, 10, 0.70)",
         "kpi_glow": "17%",
         "arc_glow": "28%",
     },
@@ -100,6 +105,9 @@ THEME_TOKENS = {
         "shadow_card": "0 1px 2px rgba(16, 18, 40, 0.04), 0 12px 30px -14px rgba(16, 18, 40, 0.12)",
         "shadow_pop": "0 20px 50px -12px rgba(16, 18, 40, 0.24)",
         "btn_shadow": "0 10px 22px -8px rgba(108, 92, 231, 0.55)",
+        "dl_fill": "linear-gradient(135deg, #5B48E0 0%, #5236C2 50%, #4A2A9E 100%)",
+        "dl_ring": "linear-gradient(100deg, #B9B1FF 0%, #A99BF5 30%, #C06CF0 62%, #D946EF 100%)",
+        "dl_glow": "0 6px 16px -10px rgba(108, 92, 231, 0.40)",
         "kpi_glow": "10%",
         "arc_glow": "25%",
     },
@@ -474,6 +482,94 @@ div[data-baseweb="calendar"] [aria-selected="true"] * {
     color: var(--text-primary);
 }
 .rg-subtitle { font-size: 13.5px; color: var(--text-muted); margin-top: 6px; }
+
+/* Page-head row: title block on the left, "Download ZIP" pinned to the far right edge (flush
+   with the KPI cards / command bar). As in the design, the pill sits ~4px below the title block's
+   centre (its bottom edge just above the subtitle's): bottom-aligned, lifted by --dl-lift. */
+.st-key-pagehead_row [data-testid="stHorizontalBlock"] {
+    align-items: flex-end !important;
+    flex-wrap: nowrap !important;
+}
+.st-key-pagehead_row [data-testid="stColumn"]:first-child {
+    flex: 1 1 0 !important; width: auto !important; min-width: 0 !important;
+}
+.st-key-pagehead_row [data-testid="stColumn"]:last-child {
+    flex: 0 0 auto !important; width: auto !important; min-width: 0 !important;
+}
+.st-key-pagehead_row [data-testid="stColumn"]:last-child > [data-testid="stVerticalBlock"] {
+    align-items: flex-end;
+}
+
+/* ---------- download ZIP pill ---------- */
+.st-key-download_zip_btn { width: auto !important; margin-bottom: 4.5px; }
+.st-key-download_zip_btn [data-testid="stDownloadButton"] { display: flex; justify-content: flex-end; }
+.st-key-download_zip_btn button {
+    position: relative;
+    box-sizing: border-box !important;
+    height: 48px !important;
+    min-height: 48px !important;
+    min-width: 204px !important;
+    padding: 0 24.5px 0 35px !important;  /* measured from the design: slightly more room before the icon */
+    gap: 15px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    border: 2px solid transparent !important;
+    border-radius: 999px !important;
+    background: var(--dl-fill) padding-box, var(--dl-ring) border-box !important;
+    color: #FFFFFF !important;
+    box-shadow: var(--dl-glow) !important;
+    cursor: pointer;
+    transition: transform 150ms ease-out, filter 150ms ease-out, box-shadow 150ms ease-out !important;
+}
+.st-key-download_zip_btn button:hover {
+    color: #FFFFFF !important;
+    filter: brightness(1.1);
+    transform: translateY(-1px);
+}
+.st-key-download_zip_btn button:active { transform: translateY(0) scale(0.985); }
+.st-key-download_zip_btn button p,
+.st-key-download_zip_btn button [data-testid="stMarkdownContainer"] {
+    margin: 0 !important;
+    color: #FFFFFF !important;
+    font-size: 16px !important;
+    font-weight: 700 !important;
+    line-height: 1 !important;
+    letter-spacing: -0.005em !important;
+    white-space: nowrap !important;
+}
+.st-key-download_zip_btn button > div,
+.st-key-download_zip_btn button > div > span {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 17px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+.st-key-download_zip_btn button > div > span > span { display: inline-flex; align-items: center; margin: 0 !important; }
+/* Swap the icon-font glyph for the crisp 2px-stroke download icon used in the design. */
+.st-key-download_zip_btn button [data-testid="stIconMaterial"] {
+    flex: 0 0 20px;
+    width: 20px !important;
+    height: 20px !important;
+    margin: 0 !important;
+    font-size: 0 !important;
+    color: transparent !important;
+    background-color: #FFFFFF;
+    -webkit-mask: var(--dl-icon) center / contain no-repeat;
+    mask: var(--dl-icon) center / contain no-repeat;
+}
+/* NB: the SVG is percent-encoded on purpose. st.html's sanitizer drops a whole style block if its text contains a raw angle-bracket tag. */
+.st-key-download_zip_btn { --dl-icon: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='2%202%2020%2020'%20fill='none'%20stroke='black'%20stroke-width='1.8'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M21%2015v4a2%202%200%200%201-2%202H5a2%202%200%200%201-2-2v-4'/%3E%3Cpolyline%20points='7%2010%2012%2015%2017%2010'/%3E%3Cline%20x1='12'%20y1='15'%20x2='12'%20y2='3'/%3E%3C/svg%3E"); }
+@media (max-width: 640px) {
+    .st-key-pagehead_row [data-testid="stHorizontalBlock"] { flex-wrap: wrap !important; row-gap: 14px; }
+    .st-key-pagehead_row [data-testid="stColumn"]:first-child,
+    .st-key-pagehead_row [data-testid="stColumn"]:last-child { flex: 1 1 100% !important; }
+    .st-key-download_zip_btn { width: 100% !important; }
+    .st-key-download_zip_btn [data-testid="stDownloadButton"],
+    .st-key-download_zip_btn button { width: 100% !important; }
+}
 
 /* ---------- chips & pills ---------- */
 .rg-chip {
@@ -1030,18 +1126,43 @@ else:
     latest_price = _latest_valid(ohlc_df["adjClose"])
     price_stats = price_growth(ohlc_df)  # price-chart header only: CAGR / Total Return + first -> last price
 
-    # --- Page head ---
-    st.html(
-        f"""
-        <div class="rg-pagehead">
-            <div class="rg-pagehead-main">
-                <div class="rg-title">{html.escape(q_ticker)}</div>
-                {_value_chip(f"{q_window}-day window", "var(--accent-primary)")}
-            </div>
-            <div class="rg-subtitle">Rolling percentile analysis · {html.escape(q_start)} → {html.escape(q_end)}</div>
-        </div>
-        """
-    )
+    # --- Page head: title block (left) + "Download ZIP" (far right) ---
+    def _build_zip() -> bytes:
+        """Runs only when the user clicks Download (deferred), never on a normal rerun."""
+        return build_analysis_zip(
+            ticker=q_ticker,
+            window=q_window,
+            ohlcv=ohlc_df,
+            returns=ret_df,
+            volatility=vol_df,
+            volume=volm_df,
+        )
+
+    with st.container(key="pagehead_row"):
+        head_col, download_col = st.columns([1, 1], vertical_alignment="bottom", gap="medium")
+        with head_col:
+            st.html(
+                f"""
+                <div class="rg-pagehead">
+                    <div class="rg-pagehead-main">
+                        <div class="rg-title">{html.escape(q_ticker)}</div>
+                        {_value_chip(f"{q_window}-day window", "var(--accent-primary)")}
+                    </div>
+                    <div class="rg-subtitle">Rolling percentile analysis · {html.escape(q_start)} → {html.escape(q_end)}</div>
+                </div>
+                """
+            )
+        with download_col:
+            st.download_button(
+                "Download ZIP",
+                data=_build_zip,
+                file_name=zip_filename(q_ticker, q_window, q_start, q_end),
+                mime=ZIP_MIME,
+                icon=":material/download:",
+                key="download_zip_btn",
+                on_click="ignore",
+                width="content",
+            )
 
     _tk = THEME_TOKENS["light"] if active_theme == "light" else THEME_TOKENS["dark"]
     c_ret, c_vol, c_volm = (METRIC_LINE_COLORS[k] for k in ("return", "volatility", "volume"))
