@@ -14,9 +14,9 @@ from core.data.tickers_registry import get_tiingo_tickers
 from core.data.tiingo_client import fetch_ohlcv_data
 from exports.zip_export import ZIP_MIME, build_analysis_zip, zip_filename
 from core.kpi import PriceGrowth, format_growth, format_price_range, price_growth
-from core.metrics.legacy.returns_percentile import returns_percentile
-from core.metrics.legacy.volatility_percentile import volatility_percentile
-from core.metrics.legacy.volume_percentile import volume_percentile
+from core.metrics.return_distribution.rolling_return import returns_percentile
+from core.metrics.volatility.close_to_close import volatility_percentile
+from core.metrics.volume_liquidity.volume import volume_percentile
 from ui.components.date_input import compute_date_bounds, end_date_input, start_date_input, validate_date_range
 from ui.components.ticker_input import lookup_ticker, ticker_name_input
 from ui.components.window_input import window_length_input
