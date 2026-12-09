@@ -1,36 +1,31 @@
-"""Compute point-in-time annualized rolling volatility and expanding historical percentile."""
+"""Close-to-close annualized rolling volatility (%). Raw metric only; ranking lives in core/percentiles.py."""
 
 import numpy as np
 import pandas as pd
 
+from core.config import TRADING_DAYS_PER_YEAR
+from core.metrics.base import MetricSpec
 
-def volatility_percentile(ohlc_df: pd.DataFrame, window_duration: int) -> pd.DataFrame:
-    """Compute annualized rolling N-day volatility (%) and its expanding historical percentile rank."""
-    if ohlc_df is None or ohlc_df.empty:
-        raise ValueError("Input OHLCV DataFrame is empty.")
 
-    required_cols = {"date", "adjClose"}
-    missing = required_cols - set(ohlc_df.columns)
-    if missing:
-        raise ValueError(f"Missing required columns: {sorted(missing)}")
+def compute(ohlc_df: pd.DataFrame, window: int) -> pd.Series:
+    """Sample std-dev of daily adjClose returns over `window` returns, annualized, in percent."""
+    price = ohlc_df["adjClose"]
+    daily_returns = price / price.shift(1) - 1
+    return daily_returns.rolling(window=window).std() * np.sqrt(TRADING_DAYS_PER_YEAR) * 100
 
-    if not isinstance(window_duration, int) or window_duration < 2:
-        raise ValueError("window_duration must be an integer >= 2.")
 
-    if len(ohlc_df) <= window_duration:
-        raise ValueError(
-            f"Not enough rows ({len(ohlc_df)}) for window_duration={window_duration}."
-        )
-
-    df = ohlc_df.copy(deep=True)
-    df["date"] = pd.to_datetime(df["date"])
-    df = df.sort_values("date").reset_index(drop=True)
-
-    vol_pct_col = f"rolling_{window_duration}d_volatility_pct"
-    percentile_col = f"rolling_{window_duration}d_volatility_percentile"
-
-    daily_returns = df["adjClose"].pct_change()
-    df[vol_pct_col] = daily_returns.rolling(window=window_duration).std() * np.sqrt(252) * 100
-    df[percentile_col] = df[vol_pct_col].expanding().rank(pct=True) * 100
-
-    return df[["date", vol_pct_col, percentile_col]]
+SPEC = MetricSpec(
+    id="close_to_close_vol",
+    name="Volatility (close-to-close)",
+    group="volatility",
+    description="Annualized standard deviation of daily adjusted-close returns over the rolling window, in percent.",
+    compute=compute,
+    min_window=2,
+    required_columns=("adjClose",),
+    direction="risk",
+    color="#F59E0B",
+    value_format="pct",
+    aliases=("volatility", "vol", "realized volatility", "historical volatility", "hv"),
+    raw_column="rolling_{window}d_volatility_pct",
+    percentile_column="rolling_{window}d_volatility_percentile",
+)

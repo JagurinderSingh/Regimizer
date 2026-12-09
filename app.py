@@ -14,9 +14,7 @@ from core.data.tickers_registry import get_tiingo_tickers
 from core.data.tiingo_client import fetch_ohlcv_data
 from exports.zip_export import ZIP_MIME, build_analysis_zip, zip_filename
 from core.kpi import PriceGrowth, format_growth, format_price_range, price_growth
-from core.metrics.return_distribution.rolling_return import returns_percentile
-from core.metrics.volatility.close_to_close import volatility_percentile
-from core.metrics.volume_liquidity.volume import volume_percentile
+from core.pipeline import compute_metric_frame
 from ui.components.date_input import compute_date_bounds, end_date_input, start_date_input, validate_date_range
 from ui.components.ticker_input import lookup_ticker, ticker_name_input
 from ui.components.window_input import window_length_input
@@ -1100,9 +1098,9 @@ else:
     try:
         with st.spinner(f"Fetching EOD data and computing {q_window}d metrics for {q_ticker}..."):
             ohlc_df = load_ohlcv_data(q_ticker, q_start, q_end)
-            ret_df = returns_percentile(ohlc_df, q_window)
-            vol_df = volatility_percentile(ohlc_df, q_window)
-            volm_df = volume_percentile(ohlc_df, q_window)
+            ret_df = compute_metric_frame(ohlc_df, "rolling_return", q_window)
+            vol_df = compute_metric_frame(ohlc_df, "close_to_close_vol", q_window)
+            volm_df = compute_metric_frame(ohlc_df, "volume", q_window)
             # One shared timeline for every chart (the fetched range, incl. the rolling warm-up).
             chart_x_range = time_range(ohlc_df["date"])
     except Exception as exc:
