@@ -1,0 +1,1 @@
+"""excess kurtosis metric."""

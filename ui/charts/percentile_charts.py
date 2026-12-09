@@ -3,7 +3,7 @@
 import pandas as pd
 import plotly.graph_objects as go
 
-from charts.theme import (
+from ui.charts.theme import (
     build_area_scatter,
     get_plotly_layout,
     last_point_trace,

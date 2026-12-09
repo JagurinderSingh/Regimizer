@@ -1,7 +1,9 @@
 .env
-__pycache__
+__pycache__/
 .agents/
 skills-lock.json
 DESIGN.md
-ui_inspiration/
-.streamlit/
+docs/ui_inspiration/
+.streamlit/secrets.toml
+.venv/
+cache/

@@ -1,0 +1,19 @@
+[theme]
+# Regimizer — Dark Institutional Terminal Theme
+# Overrides all Streamlit defaults to match DESIGN.md tokens
+
+primaryColor = "#3B82F6"              # --accent-primary (Compute button, links, active elements)
+backgroundColor = "#0A0E1A"           # --bg-base (deepest app background)
+secondaryBackgroundColor = "#111827"   # --bg-elevated (cards, panels, sidebar if ever used)
+textColor = "#F1F5F9"                 # --text-primary (all primary text)
+font = "sans serif"                   # Streamlit base; Inter loaded via CSS injection
+
+[server]
+headless = true
+
+[browser]
+gatherUsageStats = false
+
+[client]
+showSidebarNavigation = false
+toolbarMode = "minimal"

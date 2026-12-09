@@ -1,0 +1,1 @@
+"""information ratio metric."""

@@ -1,0 +1,1 @@
+"""max daily gain metric."""

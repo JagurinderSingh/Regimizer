@@ -6,20 +6,20 @@ import html
 import pandas as pd
 import streamlit as st
 
-from charts.crosshair_sync import CROSSHAIR_SYNC_HTML
-from charts.percentile_charts import METRIC_LINE_COLORS, build_percentile_chart
-from charts.price_chart import build_price_chart
-from charts.theme import time_range
-from data.tickers_registry import get_tiingo_tickers
-from data.tiingo_data_fetcher import fetch_ohlcv_data
+from ui.charts.crosshair_sync import CROSSHAIR_SYNC_HTML
+from ui.charts.percentile_charts import METRIC_LINE_COLORS, build_percentile_chart
+from ui.charts.price_chart import build_price_chart
+from ui.charts.theme import time_range
+from core.data.tickers_registry import get_tiingo_tickers
+from core.data.tiingo_client import fetch_ohlcv_data
 from exports.zip_export import ZIP_MIME, build_analysis_zip, zip_filename
-from metrics.cagr import PriceGrowth, format_growth, format_price_range, price_growth
-from metrics.returns_percentile import returns_percentile
-from metrics.volatility_percentile import volatility_percentile
-from metrics.volume_percentile import volume_percentile
-from ui.date_input import compute_date_bounds, end_date_input, start_date_input, validate_date_range
-from ui.ticker_input import lookup_ticker, ticker_name_input
-from ui.window_input import window_length_input
+from core.kpi import PriceGrowth, format_growth, format_price_range, price_growth
+from core.metrics.legacy.returns_percentile import returns_percentile
+from core.metrics.legacy.volatility_percentile import volatility_percentile
+from core.metrics.legacy.volume_percentile import volume_percentile
+from ui.components.date_input import compute_date_bounds, end_date_input, start_date_input, validate_date_range
+from ui.components.ticker_input import lookup_ticker, ticker_name_input
+from ui.components.window_input import window_length_input
 
 st.set_page_config(
     page_title="Regimizer",

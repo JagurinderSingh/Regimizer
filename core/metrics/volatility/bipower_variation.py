@@ -1,0 +1,1 @@
+"""bipower variation metric."""

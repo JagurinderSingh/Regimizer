@@ -1,0 +1,1 @@
+"""r squared metric."""

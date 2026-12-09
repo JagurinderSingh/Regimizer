@@ -1,0 +1,1 @@
+"""trend efficiency metric."""
