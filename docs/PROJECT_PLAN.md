@@ -110,25 +110,25 @@ Verified state as of the date at the top of this file.
 | `core/metrics/helpers.py`, `registry.py` | Done, tested | Input checks; automatic metric discovery from the group folders. |
 | `core/pipeline.py` | Done, tested | `compute_metric_frame(ohlc_df, metric_id, window)` is the only entry point the UI uses. |
 | `core/data/validation.py` | Done, tested | Flags unreliable high/low rows. Connected to the range-based volatility metrics through the pipeline (P1.1). Not yet shown in the UI. |
-| 13 metrics | 3 live, 10 built | `rolling_return`, `close_to_close_vol`, `volume` still reproduce the reference ZIP bit for bit. The 10 new volatility metrics await Owner review (P1.3) and are not in the UI. |
+| 24 metrics | 3 live, 21 built | `rolling_return`, `close_to_close_vol`, `volume` still reproduce the reference ZIP bit for bit. The new volatility (10) and return distribution (11) metrics are not in the UI yet. |
 | `app.py` | Wired | Calls `compute_metric_frame` for the three metrics. Looks and behaves as before. |
 | Metric catalog | **Locked** | `docs/metrics_catalog.md`: 54 metrics plus `rolling_return` = **55 metric files**. |
-| Automated tests | 121 pass (2026-12-10) | Sandbox only (D1). Covers the new work and parity. The earlier 654-test suite was not available, so it was not rerun. |
+| Automated tests | 288 pass (2026-12-10) | Sandbox only (D1). Volatility, return distribution and parity. The earlier 654-test suite was not available, so it was not rerun. |
 
 ### 4.2 Metric build inventory
 
-Of 55 metric files, **13 exist and 42 are to be built.**
+Of 55 metric files, **24 exist and 31 are to be built.**
 
 | Group (folder) | Total | Exist | To build |
 |---|---:|---:|---:|
-| `return_distribution` | 12 (incl. `rolling_return`) | 1 | 11 |
+| `return_distribution` | 12 (incl. `rolling_return`) | 12 | 0 |
 | `volatility` | 11 | 11 | 0 |
 | `tail_risk` | 5 | 0 | 5 |
 | `risk_adjusted` | 5 | 0 | 5 |
 | `serial_dependence` | 4 | 0 | 4 |
 | `volume_liquidity` | 9 | 1 | 8 |
 | `market_relative` | 9 | 0 | 9 |
-| **Total** | **55** | **13** | **42** |
+| **Total** | **55** | **24** | **31** |
 
 ### 4.3 What is not done
 
@@ -500,6 +500,8 @@ Always run from the project root so `core` and `ui` import as top-level packages
 | 5 | Product features | Saved views, extra panes, correlation, heatmap, scorecard, composite regime |
 | 6 | Hardening and release | Performance, error handling, deployment, licensing |
 
+**Order change (Owner, 2026-12-10):** the remaining backend groups are built before Phase 2. UI checks and Owner review of each group in the app happen once the UI exists.
+
 **How each step is written:** *Goal*, *Tasks*, *Done when* (the acceptance criteria), and a **CHECKPOINT** wherever the Owner must look and approve before the work continues.
 
 ### Phase 0: Align and lock the baseline
@@ -657,6 +659,31 @@ For **each** group below, run this identical loop. Do not start a group until th
 | 3.5 | `volume_liquidity` | 8 | Uses raw `close` and `volume` for dollar volume and Amihud; Roll and Corwin-Schultz are blank when negative; Corwin-Schultz uses open/high/low flags. |
 
 Total after Phase 3: **46 single-stock metrics, including `rolling_return`** (everything except the 9 market-relative metrics).
+
+#### 3.1 `return_distribution`: BUILT 2026-12-10, awaiting Owner review
+
+- Raw values use the trailing window; percentiles are expanding.
+- Flat windows (all returns equal) are blank for z-score, skewness and kurtosis.
+- At very small windows (z-score at 2, skewness at 3) values barely vary, so their percentiles mean little.
+- Proposed line colors (blue/cyan family) are in each file's `SPEC`, to be approved.
+- Unused placeholders not in the catalog: `jarque_bera.py`, `mean_log_return.py`, `tail_ratio.py`.
+- Still to do from the group loop: sanity table on a second ticker, UI check.
+
+**Sanity table, AAPL, data to 2026-12-04** (latest raw / latest percentile)
+
+| Metric | W=30 | W=252 |
+|---|---|---|
+| `coefficient_of_variation` | 185.769 / 97.8 | 17.114 / 50.7 |
+| `excess_kurtosis` | 3.272 / 86.6 | 3.183 / 60.3 |
+| `gain_loss_ratio` | 1.702 / 90.0 | 1.139 / 68.4 |
+| `hit_rate` | 36.667 / 8.3 | 50.794 / 53.9 |
+| `interquartile_range` | 1.799 / 25.5 | 1.729 / 16.6 |
+| `max_daily_gain` | 5.306 / 54.3 | 5.306 / 6.1 |
+| `max_daily_loss` | -1.904 / 93.7 | -7.354 / 63.1 |
+| `median_abs_deviation` | 0.868 / 21.7 | 0.867 / 16.4 |
+| `median_return` | -0.265 / 23.3 | 0.089 / 61.0 |
+| `return_zscore` | -0.176 / 43.5 | -0.238 / 38.9 |
+| `skewness` | 1.502 / 94.0 | -0.321 / 22.7 |
 
 ### Phase 4: Benchmark and market-relative group
 
