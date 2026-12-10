@@ -110,25 +110,25 @@ Verified state as of the date at the top of this file.
 | `core/metrics/helpers.py`, `registry.py` | Done, tested | Input checks; automatic metric discovery from the group folders. |
 | `core/pipeline.py` | Done, tested | `compute_metric_frame(ohlc_df, metric_id, window)` is the only entry point the UI uses. |
 | `core/data/validation.py` | Done, tested | Flags unreliable high/low rows. Connected to the range-based volatility metrics through the pipeline (P1.1). Not yet shown in the UI. |
-| 24 metrics | 3 live, 21 built | `rolling_return`, `close_to_close_vol`, `volume` still reproduce the reference ZIP bit for bit. The new volatility (10) and return distribution (11) metrics are not in the UI yet. |
+| 29 metrics | 3 live, 26 built | `rolling_return`, `close_to_close_vol`, `volume` still reproduce the reference ZIP bit for bit. The new volatility (10), return distribution (11) and tail risk (5) metrics are not in the UI yet. |
 | `app.py` | Wired | Calls `compute_metric_frame` for the three metrics. Looks and behaves as before. |
 | Metric catalog | **Locked** | `docs/metrics_catalog.md`: 54 metrics plus `rolling_return` = **55 metric files**. |
-| Automated tests | 288 pass (2026-12-10) | Sandbox only (D1). Volatility, return distribution and parity. The earlier 654-test suite was not available, so it was not rerun. |
+| Automated tests | 339 pass (2026-12-10) | Sandbox only (D1). All new groups and parity. The earlier 654-test suite was not available, so it was not rerun. |
 
 ### 4.2 Metric build inventory
 
-Of 55 metric files, **24 exist and 31 are to be built.**
+Of 55 metric files, **29 exist and 26 are to be built.**
 
 | Group (folder) | Total | Exist | To build |
 |---|---:|---:|---:|
 | `return_distribution` | 12 (incl. `rolling_return`) | 12 | 0 |
 | `volatility` | 11 | 11 | 0 |
-| `tail_risk` | 5 | 0 | 5 |
+| `tail_risk` | 5 | 5 | 0 |
 | `risk_adjusted` | 5 | 0 | 5 |
 | `serial_dependence` | 4 | 0 | 4 |
 | `volume_liquidity` | 9 | 1 | 8 |
 | `market_relative` | 9 | 0 | 9 |
-| **Total** | **55** | **24** | **31** |
+| **Total** | **55** | **29** | **26** |
 
 ### 4.3 What is not done
 
@@ -684,6 +684,25 @@ Total after Phase 3: **46 single-stock metrics, including `rolling_return`** (ev
 | `median_return` | -0.265 / 23.3 | 0.089 / 61.0 |
 | `return_zscore` | -0.176 / 43.5 | -0.238 / 38.9 |
 | `skewness` | 1.502 / 94.0 | -0.321 / 22.7 |
+
+#### 3.2 `tail_risk`: BUILT 2026-12-10, awaiting Owner review
+
+- The drawdown path is W+1 prices; ulcer and pain average over all W+1 points.
+- A repeated high counts as a new peak, so duration restarts at 0.
+- Proposed line colors (red family) are in each file's `SPEC`, to be approved.
+- Unused placeholders not in the catalog: `cornish_fisher_var.py`, `cvar_95.py`, `hill_tail_index.py`, `var_95.py`, `var_99.py`.
+- Memory: about 70 MB per metric at W=252 and up to 550 MB at W=2520 (AAPL full history). Revisit under D12 in Phase 6.
+- Still to do from the group loop: sanity table on a second ticker, UI check.
+
+**Sanity table, AAPL, data to 2026-12-04** (latest raw / latest percentile)
+
+| Metric | W=30 | W=252 |
+|---|---|---|
+| `max_drawdown` | 4.88 / 15.7 | 13.18 / 8.9 |
+| `current_drawdown` | 3.53 / 41.2 | 3.53 / 22.5 |
+| `drawdown_duration` | 5.00 / 34.8 | 5.00 / 17.8 |
+| `ulcer_index` | 1.84 / 15.4 | 6.04 / 16.9 |
+| `pain_index` | 1.31 / 18.1 | 4.63 / 19.2 |
 
 ### Phase 4: Benchmark and market-relative group
 
