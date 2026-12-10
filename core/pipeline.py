@@ -13,6 +13,7 @@ from typing import Iterable
 import pandas as pd
 
 from core.config import PERCENTILE_MIN_HISTORY
+from core.data.validation import RangeQualitySummary, flag_unreliable_range, summarize_range_flags
 from core.metrics.helpers import finite_or_nan, prepare_inputs
 from core.metrics.registry import get_metric
 from core.percentiles import point_in_time_percentile
@@ -36,6 +37,10 @@ def compute_metric_frame(
     if not isinstance(raw, pd.Series) or len(raw) != len(df) or not raw.index.equals(df.index):
         raise RuntimeError(f"Metric {spec.id!r} must return a Series with one value per input row.")
     raw = finite_or_nan(raw)
+    if spec.uses_ohlc_range:
+        # Blank before ranking, so unreliable windows never enter the percentile history.
+        flagged = flag_unreliable_range(df).astype("float64")
+        raw = raw.mask(flagged.rolling(window, min_periods=1).max() > 0)
 
     history = PERCENTILE_MIN_HISTORY if min_history is None else min_history
     percentile = point_in_time_percentile(raw, spec.rank, history)
@@ -61,3 +66,8 @@ def compute_metric_frames(
         metric_id: compute_metric_frame(ohlc_df, metric_id, window, min_history=min_history)
         for metric_id in metric_ids
     }
+
+
+def range_quality_summary(ohlc_df: pd.DataFrame) -> RangeQualitySummary:
+    """What was flagged as unreliable, for the UI notice (``.message()`` is None if nothing)."""
+    return summarize_range_flags(ohlc_df)

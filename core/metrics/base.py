@@ -20,6 +20,7 @@ from typing import Callable
 
 import pandas as pd
 
+from core.data.validation import RANGE_COLUMNS
 from core.percentiles import EXPANDING, RankPolicy
 
 GROUPS = (
@@ -61,6 +62,7 @@ class MetricSpec:
     heavy: bool = False  # True -> slow to compute, so the pipeline should cache it
     raw_column: str = DEFAULT_RAW_COLUMN
     percentile_column: str = DEFAULT_PERCENTILE_COLUMN
+    uses_ohlc_range: bool = False  # True -> blank wherever the window holds a flagged OHLC row
 
     def __post_init__(self) -> None:
         if not isinstance(self.id, str) or not _ID_RE.match(self.id):
@@ -102,6 +104,10 @@ class MetricSpec:
             raise ValueError(f"Metric '{self.id}': aliases must be a tuple of non-empty strings.")
         if not isinstance(self.heavy, bool):
             raise ValueError(f"Metric '{self.id}': heavy must be a bool.")
+        if not isinstance(self.uses_ohlc_range, bool):
+            raise ValueError(f"Metric '{self.id}': uses_ohlc_range must be a bool.")
+        if self.uses_ohlc_range and not set(RANGE_COLUMNS) <= set(self.required_columns):
+            raise ValueError(f"Metric '{self.id}': uses_ohlc_range needs required_columns {RANGE_COLUMNS}.")
         for field_name in ("raw_column", "percentile_column"):
             template = getattr(self, field_name)
             if not isinstance(template, str) or "{window}" not in template:
