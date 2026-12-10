@@ -110,25 +110,25 @@ Verified state as of the date at the top of this file.
 | `core/metrics/helpers.py`, `registry.py` | Done, tested | Input checks; automatic metric discovery from the group folders. |
 | `core/pipeline.py` | Done, tested | `compute_metric_frame(ohlc_df, metric_id, window)` is the only entry point the UI uses. |
 | `core/data/validation.py` | Done, tested | Flags unreliable high/low rows. Connected to the range-based volatility metrics through the pipeline (P1.1). Not yet shown in the UI. |
-| 29 metrics | 3 live, 26 built | `rolling_return`, `close_to_close_vol`, `volume` still reproduce the reference ZIP bit for bit. The new volatility (10), return distribution (11) and tail risk (5) metrics are not in the UI yet. |
+| 34 metrics | 3 live, 31 built | `rolling_return`, `close_to_close_vol`, `volume` still reproduce the reference ZIP bit for bit. The new volatility (10), return distribution (11), tail risk (5) and risk-adjusted (5) metrics are not in the UI yet. |
 | `app.py` | Wired | Calls `compute_metric_frame` for the three metrics. Looks and behaves as before. |
 | Metric catalog | **Locked** | `docs/metrics_catalog.md`: 54 metrics plus `rolling_return` = **55 metric files**. |
-| Automated tests | 339 pass (2026-12-10) | Sandbox only (D1). All new groups and parity. The earlier 654-test suite was not available, so it was not rerun. |
+| Automated tests | 391 pass (2026-12-10) | Sandbox only (D1). All new groups and parity. The earlier 654-test suite was not available, so it was not rerun. |
 
 ### 4.2 Metric build inventory
 
-Of 55 metric files, **29 exist and 26 are to be built.**
+Of 55 metric files, **34 exist and 21 are to be built.**
 
 | Group (folder) | Total | Exist | To build |
 |---|---:|---:|---:|
 | `return_distribution` | 12 (incl. `rolling_return`) | 12 | 0 |
 | `volatility` | 11 | 11 | 0 |
 | `tail_risk` | 5 | 5 | 0 |
-| `risk_adjusted` | 5 | 0 | 5 |
+| `risk_adjusted` | 5 | 5 | 0 |
 | `serial_dependence` | 4 | 0 | 4 |
 | `volume_liquidity` | 9 | 1 | 8 |
 | `market_relative` | 9 | 0 | 9 |
-| **Total** | **55** | **29** | **26** |
+| **Total** | **55** | **34** | **21** |
 
 ### 4.3 What is not done
 
@@ -703,6 +703,26 @@ Total after Phase 3: **46 single-stock metrics, including `rolling_return`** (ev
 | `drawdown_duration` | 5.00 / 34.8 | 5.00 / 17.8 |
 | `ulcer_index` | 1.84 / 15.4 | 6.04 / 16.9 |
 | `pain_index` | 1.31 / 18.1 | 4.63 / 19.2 |
+
+#### 3.3 `risk_adjusted`: BUILT 2026-12-10, awaiting Owner review
+
+- No risk-free rate. Sharpe and Sortino are annualized; Calmar, Martin and gain-to-pain are not.
+- Martin divides return by the ulcer index with both as fractions (to be confirmed; percentiles are the same either way).
+- At W=1, Calmar and gain-to-pain can only be -1 or blank.
+- The Martin file keeps the placeholder name `martin.py` (id `martin_ratio`).
+- Proposed line colors (green family) are in each file's `SPEC`, to be approved.
+- Unused placeholders not in the catalog: `kappa_3.py`, `omega.py`, `probabilistic_sharpe.py`, `rachev.py`, `sterling.py`.
+- Still to do from the group loop: sanity table on a second ticker, UI check.
+
+**Sanity table, AAPL, data to 2026-12-04** (latest raw / latest percentile)
+
+| Metric | W=30 | W=252 |
+|---|---|---|
+| `sharpe` | -0.09 / 37.2 | 0.93 / 52.8 |
+| `sortino` | -0.15 / 36.9 | 1.36 / 51.9 |
+| `calmar` | -0.12 / 36.5 | 1.68 / 61.8 |
+| `martin_ratio` | -0.33 / 35.2 | 3.67 / 59.3 |
+| `gain_to_pain` | -0.01 / 37.2 | 0.18 / 53.3 |
 
 ### Phase 4: Benchmark and market-relative group
 
