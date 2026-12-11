@@ -110,14 +110,14 @@ Verified state as of the date at the top of this file.
 | `core/metrics/helpers.py`, `registry.py` | Done, tested | Input checks; automatic metric discovery from the group folders. |
 | `core/pipeline.py` | Done, tested | `compute_metric_frame(ohlc_df, metric_id, window)` is the only entry point the UI uses. |
 | `core/data/validation.py` | Done, tested | Flags unreliable high/low rows. Connected to the range-based volatility metrics through the pipeline (P1.1). Not yet shown in the UI. |
-| 34 metrics | 3 live, 31 built | `rolling_return`, `close_to_close_vol`, `volume` still reproduce the reference ZIP bit for bit. The new volatility (10), return distribution (11), tail risk (5) and risk-adjusted (5) metrics are not in the UI yet. |
+| 45 metrics | 3 live, 42 built | `rolling_return`, `close_to_close_vol`, `volume` still reproduce the reference ZIP bit for bit. All single-stock metrics are built; the 42 new ones are not in the UI yet. |
 | `app.py` | Wired | Calls `compute_metric_frame` for the three metrics. Looks and behaves as before. |
-| Metric catalog | **Locked** | `docs/metrics_catalog.md`: 54 metrics plus `rolling_return` = **55 metric files**. |
-| Automated tests | 391 pass (2026-12-10) | Sandbox only (D1). All new groups and parity. The earlier 654-test suite was not available, so it was not rerun. |
+| Metric catalog | **Locked** | `docs/metrics_catalog.md`: 53 metrics plus `rolling_return` = **54 metric files**. |
+| Automated tests | 520 pass (2026-12-11) | Sandbox only (D1). All new groups and parity. The earlier 654-test suite was not available, so it was not rerun. |
 
 ### 4.2 Metric build inventory
 
-Of 55 metric files, **34 exist and 21 are to be built.**
+Of 54 metric files, **45 exist. The remaining 9 (market-relative) are deferred.**
 
 | Group (folder) | Total | Exist | To build |
 |---|---:|---:|---:|
@@ -125,10 +125,10 @@ Of 55 metric files, **34 exist and 21 are to be built.**
 | `volatility` | 11 | 11 | 0 |
 | `tail_risk` | 5 | 5 | 0 |
 | `risk_adjusted` | 5 | 5 | 0 |
-| `serial_dependence` | 4 | 0 | 4 |
-| `volume_liquidity` | 9 | 1 | 8 |
+| `serial_dependence` | 4 | 4 | 0 |
+| `volume_liquidity` | 8 | 8 | 0 |
 | `market_relative` | 9 | 0 | 9 |
-| **Total** | **55** | **34** | **21** |
+| **Total** | **54** | **45** | **9** |
 
 ### 4.3 What is not done
 
@@ -495,7 +495,7 @@ Always run from the project root so `core` and `ui` import as top-level packages
 | 0 | Align and lock the baseline | Decisions made, palette locked, baseline screenshots saved |
 | 1 | **Volatility metrics (backend)** | 10 new metrics, all passing Gate A |
 | 2 | **Wire volatility into the UI, then iterate until it feels right** | New UI v1: collapsible panel, picker, overlay, crosshair, readout, notices. Owner signs off. |
-| 3 | Remaining metric groups, one at a time | Each group: build, wire, check, iterate. 33 more metrics. |
+| 3 | Remaining metric groups, one at a time | Each group: build, wire, check, iterate. 32 more metrics. |
 | 4 | Benchmark and market-relative group | SPY support and 9 more metrics |
 | 5 | Product features | Saved views, extra panes, correlation, heatmap, scorecard, composite regime |
 | 6 | Hardening and release | Performance, error handling, deployment, licensing |
@@ -656,9 +656,9 @@ For **each** group below, run this identical loop. Do not start a group until th
 | 3.2 | `tail_risk` | 5 | Drawdown values are **positive depths**; define the in-window peak exactly as in the catalog; duration is in rows. |
 | 3.3 | `risk_adjusted` | 5 | No risk-free rate; blank (not 0, not infinity) when the denominator is 0. |
 | 3.4 | `serial_dependence` | 4 | Small windows give unreliable statistics, so the minimum windows in the catalog matter. Runs test needs both up and down days. |
-| 3.5 | `volume_liquidity` | 8 | Uses raw `close` and `volume` for dollar volume and Amihud; Roll and Corwin-Schultz are blank when negative; Corwin-Schultz uses open/high/low flags. |
+| 3.5 | `volume_liquidity` | 7 | Uses raw `close` and `volume` for dollar volume and Amihud; Roll is blank when its covariance is not negative. |
 
-Total after Phase 3: **46 single-stock metrics, including `rolling_return`** (everything except the 9 market-relative metrics).
+Total after Phase 3: **45 single-stock metrics, including `rolling_return`** (everything except the 9 market-relative metrics).
 
 #### 3.1 `return_distribution`: BUILT 2026-12-10, awaiting Owner review
 
@@ -724,7 +724,49 @@ Total after Phase 3: **46 single-stock metrics, including `rolling_return`** (ev
 | `martin_ratio` | -0.33 / 35.2 | 3.67 / 59.3 |
 | `gain_to_pain` | -0.01 / 37.2 | 0.18 / 53.3 |
 
+#### 3.4 `serial_dependence`: BUILT 2026-12-10, awaiting Owner review
+
+- Runs test: unchanged days are left out of the up/down sequence (to be confirmed by the Owner).
+- Autocorrelation and clustering use the W-1 neighbouring pairs inside the window.
+- Trend efficiency is exactly 1 for one-way windows, so rounding noise cannot split ties.
+- Very small windows are not meaningful: autocorrelation at W=3 can only be about -1 or +1, runs test at W=2 is always blank, and trend efficiency at W=1 is 1 or blank.
+- The runs test file keeps the placeholder name `runs_test.py` (id `runs_test_z`).
+- Proposed line colors (indigo family) are in each file's `SPEC`, to be approved.
+- Unused placeholders not in the catalog: `arch_lm.py`, `autocorr_lag5.py`, `dfa.py`, `hurst.py`, `ljung_box.py`, `permutation_entropy.py`, `variance_ratio.py`.
+- Still to do from the group loop: sanity table on a second ticker, UI check.
+
+**Sanity table, AAPL, data to 2026-12-04** (latest raw / latest percentile)
+
+| Metric | W=30 | W=252 |
+|---|---|---|
+| `autocorr_lag1` | -0.270 / 6.5 | -0.016 / 26.8 |
+| `volatility_clustering` | 0.069 / 69.1 | 0.037 / 28.9 |
+| `runs_test_z` | 0.829 / 79.9 | 1.519 / 87.7 |
+| `trend_efficiency` | 0.017 / 5.0 | 0.070 / 43.4 |
+
+#### 3.5 `volume_liquidity`: BUILT 2026-12-10, awaiting Owner review
+
+- Roll spread: sample covariance of the W-1 neighbouring pairs inside the window.
+- Amihud skips zero-volume days. Its values can be tiny (AAPL about 1e-6), so Phase 2 number formatting must not show them as 0.00.
+- Blank share of days on AAPL (W=30 / W=252): Roll 48% / 64%.
+- Proposed line colors (magenta/pink family) are in each file's `SPEC`, to be approved.
+- Still to do from the group loop: sanity table on a second ticker, UI check.
+
+**Sanity table, AAPL, data to 2026-12-04** (latest raw / latest percentile)
+
+| Metric | W=30 | W=252 |
+|---|---|---|
+| `dollar_volume` | 4.124e+12 / 98.6 | 3.58e+12 / 98.2 |
+| `relative_volume_zscore` | -0.7692 / 20.9 | -0.6119 / 27.6 |
+| `volume_volatility` | 0.3491 / 32.5 | 0.4549 / 36.2 |
+| `amihud_illiquidity` | 6.69e-07 / 0.7 | 7.77e-07 / 0.3 |
+| `roll_spread` | 1.651 / 57.6 | 0.4036 / 16.9 |
+| `volume_return_correlation` | 0.6929 / 79.7 | 0.4815 / 20.8 |
+| `up_down_volume_ratio` | 0.5599 / 6.8 | 1.071 / 48.9 |
+
 ### Phase 4: Benchmark and market-relative group
+
+**DEFERRED 2026-12-11 (Owner):** the 9 market-relative metrics are not being built for now, since only ETF data (no direct index data) is available. The steps below are kept in case this is revisited.
 
 **P4.1 Benchmark data.** *(OWNER DECISION D11: which benchmark(s), and whether the user can choose.)*
 - *Tasks:* fetch benchmark prices (default SPY) through the existing Tiingo client; align to the stock's dates on common trading days only; compute benchmark returns. Confirm Tiingo coverage for the benchmark first and record its start date (market-relative metrics are blank before it).
@@ -835,7 +877,7 @@ Status key: **OPEN** (waiting for the Owner), **DECIDED** (answer recorded). Rec
 |---|---|---|---|---|---|
 | D1 | Put the automated tests into the repo (`tests/`, `requirements-dev.txt`)? They are developer tools only. End users never see or run them. | Yes / No | **Yes.** Without them nobody else can run the gate in section 9. | P0.6 and every Gate | **DECIDED 2026-12-10:** No test files in the repo or in deliveries. Tests are written and run in the contributor's sandbox; results are reported. |
 | D2 | Hide percentiles until there is enough history? Today the first readings are 100, 50, 33.3 because almost nothing is being compared. `PERCENTILE_MIN_HISTORY` is 1. | Keep 1 (matches today) / set 252 | **252.** Early readings are not meaningful. Values shown later do not change. | P2.3 | **DECIDED 2026-12-10:** Keep `PERCENTILE_MIN_HISTORY = 1`. Percentiles are not hidden. |
-| D3 | How do the 52 new metrics get line colors without changing the palette? | (a) Owner assigns each, (b) one hue family per group from the approved palette plus dash or lightness to tell members apart, (c) automatic assignment from the approved palette when selected, with the three originals fixed | **(b)** for stability, or (c) as the simplest start. Never new hues. | P1.2 (SPEC needs a color) | **DECIDED 2026-12-10:** (b). One color family per group. New colors allowed if they fit the existing look (see STYLE-EXCEPTION below). |
+| D3 | How do the 51 new metrics get line colors without changing the palette? | (a) Owner assigns each, (b) one hue family per group from the approved palette plus dash or lightness to tell members apart, (c) automatic assignment from the approved palette when selected, with the three originals fixed | **(b)** for stability, or (c) as the simplest start. Never new hues. | P1.2 (SPEC needs a color) | **DECIDED 2026-12-10:** (b). One color family per group. New colors allowed if they fit the existing look (see STYLE-EXCEPTION below). |
 | D4 | What happens to the existing 4 KPI cards and the concentric percentile snapshot? The target image shows neither. | (a) Remove both, (b) keep KPI cards for the first selected metrics and replace the snapshot with a list, (c) keep both for the three default metrics only | **(b).** The concentric rings stop being readable beyond three metrics. | P2.7 | **DECIDED 2026-12-10:** (b). To be reconfirmed against the target image, which shows no cards. |
 | D5 | How should the left panel behave when closed? And what state at load? | (a) Fully hidden, with a small handle to reopen, (b) slim icon rail; load state expanded or collapsed | **(a)** with load state **expanded** on wide screens. | P2.1, P2.2 | **DECIDED 2026-12-10:** (a). Fully hidden with a reopen handle; expanded at load on wide screens. |
 | D6 | Display names and icons for the seven groups in the panel. | Use catalog names / custom labels | Catalog names, with icons from the icon family already in the app. | P2.2 | **DECIDED 2026-12-10:** Catalog group names, existing icon family. |
@@ -858,7 +900,7 @@ STYLE-EXCEPTION: new metric line colors that fit the existing look, approved 202
 | K1 | Plotly charts do not redraw after the left panel toggles, because Streamlit fires no window resize event. | Charts look broken after closing or opening the panel. | Spike P2.1 before building on it; fall back to a resize observer in the injected script. |
 | K2 | Every Streamlit widget click reruns the script. Toggling metrics could refetch data or feel slow. | Laggy picker. | Cache data fetches; compute only visible metrics; measure against D12. |
 | K3 | The crosshair script depends on the page's DOM structure. A layout change could break it. | Crosshair desynchronizes. | Test B6 after every layout change; document the script's assumptions in P2.4. |
-| K4 | The 54-metric list is large, and several metrics are near-duplicates, so overlays can look cluttered. | Confusing charts. | Soft cap on visible metrics, legend hover highlighting, and the correlation view in Phase 5. |
+| K4 | The 53-metric list is large, and several metrics are near-duplicates, so overlays can look cluttered. | Confusing charts. | Soft cap on visible metrics, legend hover highlighting, and the correlation view in Phase 5. |
 | K5 | Style drift: small unnoticed color or spacing changes accumulate. | The product loses its feel. | Palette lock test, baseline screenshots, Gate B7. |
 | K6 | Early or illiquid history gives unreliable statistics, and 1984-85 range data is bad. | Wrong-looking early values. | Validation flags, minimum windows, D2. |
 | K7 | Environment mismatch: tests ran on pandas 3.0.6 while the project pins 3.1.1. | A subtle version difference. | Run the suite in the project's real environment during P0.6 and at every hand-off. |

@@ -1,7 +1,7 @@
 # Regimizer metric catalog (locked)
 
-**Status:** locked list of 54 metrics, plus the existing `rolling_return` = **55 metric files**.
-45 single-stock metrics + `rolling_return` use only the stock's own OHLCV. 9 market-relative metrics also need a benchmark series (e.g. SPY).
+**Status:** locked list of 53 metrics, plus the existing `rolling_return` = **54 metric files**.
+44 single-stock metrics + `rolling_return` use only the stock's own OHLCV. 9 market-relative metrics also need a benchmark series (e.g. SPY).
 
 ## Inclusion rule
 
@@ -94,7 +94,7 @@ No risk-free rate is subtracted, and none are annualized with a nonlinear expone
 | 35 | `runs_test_z` | Runs test Z | Wald-Wolfowitz Z of the up/down sequence; NaN unless both up and down days exist | 2 | neutral |
 | 36 | `trend_efficiency` | Trend efficiency | abs(ln(P_t/P_(t−W))) / sum(abs(L)); 1 = straight line, 0 = pure noise | 1 | neutral |
 
-## 6. Volume and liquidity (9), folder `volume_liquidity/`
+## 6. Volume and liquidity (8), folder `volume_liquidity/`
 
 | # | id | Name | Definition | Min W | Dir |
 |---|---|---|---|---|---|
@@ -104,7 +104,6 @@ No risk-free rate is subtracted, and none are annualized with a nonlinear expone
 | 40 | `volume_volatility` | Volume volatility | std(V) / mean(V) over the window | 2 | neutral |
 | 41 | `amihud_illiquidity` | Amihud illiquidity | mean( abs(r_i) / DV_i ) ×10⁶; rows with zero volume skipped | 1 | risk |
 | 42 | `roll_spread` | Roll spread | 2·sqrt(−cov(r_i, r_(i−1))) in %; **blank when the covariance is ≥ 0** | 3 | risk |
-| 43 | `corwin_schultz_spread` | Corwin-Schultz spread | mean of the daily two-bar high-low estimates over the window; **blank when the mean is negative** | 2 | risk |
 | 44 | `volume_return_correlation` | Volume-move correlation | correlation(V_i, abs(r_i)) | 3 | neutral |
 | 45 | `up_down_volume_ratio` | Up/down volume ratio | sum(V on r>0 days) / sum(V on r<0 days); NaN if no down days | 2 | neutral |
 
@@ -128,10 +127,10 @@ No risk-free rate is subtracted, and none are annualized with a nonlinear expone
 
 **B. Near-duplicates (kept, but expect overlapping lines).** `coefficient_of_variation` is close to the inverse of `sharpe`. `r_squared` is close to `correlation` when correlation is positive. `ulcer_index` and `pain_index`, and `idiosyncratic_vol` and `tracking_error`, move together.
 
-**C. Coarse metrics (many ties or blanks, so their percentiles look steppy).** `jump_share`, `hit_rate`, `drawdown_duration`, `runs_test_z`, `roll_spread`, `corwin_schultz_spread`.
+**C. Coarse metrics (many ties or blanks, so their percentiles look steppy).** `jump_share`, `hit_rate`, `drawdown_duration`, `runs_test_z`, `roll_spread`.
 
 **D. Judgment calls accepted:** zero is the up/down split (hit rate, gain/loss ratio, downside deviation, Sortino, up/down volume, capture ratios, downside beta); no risk-free rate in Sharpe and Sortino.
 
-**E. Data columns needed:** adjClose (nearly all), adjOpen/adjHigh/adjLow (Parkinson, Garman-Klass, Rogers-Satchell, overnight gap, open-to-close, Corwin-Schultz), adjVolume, raw close and raw volume (dollar volume, Amihud), benchmark returns (market-relative group).
+**E. Data columns needed:** adjClose (nearly all), adjOpen/adjHigh/adjLow (Parkinson, Garman-Klass, Rogers-Satchell, overnight gap, open-to-close), adjVolume, raw close and raw volume (dollar volume, Amihud), benchmark returns (market-relative group).
 
-**F. Known data caveat:** 27 days in 1984-85 have high = low, so range-based metrics (13, 14, 15, 43) are unreliable there. `core/data/validation.py` will flag those rows so the metrics return blank for them.
+**F. Known data caveat:** 27 days in 1984-85 have high = low, so range-based metrics (13, 14, 15) are unreliable there. `core/data/validation.py` will flag those rows so the metrics return blank for them.
