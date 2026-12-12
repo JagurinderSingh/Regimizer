@@ -1,0 +1,158 @@
+"""Left-panel metric picker. Reads the registry, so adding a metric never needs a UI change.
+
+Rules: at most MAX_SELECTED metrics (hard cap); a metric whose minimum window is larger than the
+active window is disabled with a reason; search matches name, id and aliases.
+"""
+
+from __future__ import annotations
+
+import html
+from dataclasses import dataclass
+from typing import Sequence
+
+import streamlit as st
+
+from core.metrics.base import GROUPS, MetricSpec
+from core.metrics.registry import list_metrics
+from ui import state
+
+GROUP_LABELS = {
+    "return_distribution": "Return distribution",
+    "volatility": "Volatility",
+    "tail_risk": "Tail risk & drawdown",
+    "risk_adjusted": "Risk-adjusted",
+    "serial_dependence": "Serial dependence",
+    "volume_liquidity": "Volume & liquidity",
+    "market_relative": "Market-relative",
+}
+BENCHMARK_GROUP = "market_relative"
+BENCHMARK_NOTE = "Needs a benchmark series. Coming in a later release."
+# Metrics the catalog marks as coarse (many ties or blanks, so their percentile moves in steps).
+COARSE_METRICS = frozenset({"jump_share", "hit_rate", "drawdown_duration", "runs_test_z", "roll_spread"})
+
+
+@dataclass(frozen=True)
+class Availability:
+    enabled: bool
+    reason: str | None = None
+
+
+def search_specs(query: str, specs: Sequence[MetricSpec]) -> list[MetricSpec]:
+    """Specs matching every word of `query` in name, id or aliases (case-insensitive).
+
+    An empty or blank query returns everything, in the given order.
+    """
+    words = (query or "").lower().replace("_", " ").split()
+    if not words:
+        return list(specs)
+    out = []
+    for spec in specs:
+        haystack = " ".join((spec.name, spec.id.replace("_", " "), *spec.aliases)).lower()
+        if all(w in haystack for w in words):
+            out.append(spec)
+    return out
+
+
+def availability(spec: MetricSpec, selected: Sequence[str], window: int) -> Availability:
+    """Can this metric be switched ON right now? (A metric that is already on can always go off.)"""
+    if spec.id in selected:
+        return Availability(True)
+    if window < spec.min_window:
+        return Availability(False, f"Needs a window of at least {spec.min_window} days.")
+    if state.at_cap(selected):
+        return Availability(False, f"Up to {state.MAX_SELECTED} metrics at a time. Turn one off first.")
+    return Availability(True)
+
+
+def grouped_specs() -> dict[str, list[MetricSpec]]:
+    """{group: specs} in catalog order, groups without metrics left out."""
+    by_group: dict[str, list[MetricSpec]] = {g: [] for g in GROUPS}
+    for spec in list_metrics():
+        by_group[spec.group].append(spec)
+    return {g: items for g, items in by_group.items() if items}
+
+
+def min_windows() -> dict[str, int]:
+    return {s.id: s.min_window for s in list_metrics()}
+
+
+def _on_toggle(metric_id: str) -> None:
+    on = bool(st.session_state.get(state.toggle_key(metric_id), False))
+    st.session_state[state.SELECTED] = state.apply_toggle(st.session_state.get(state.SELECTED, []), metric_id, on)
+    st.session_state.pop(state.NOTICE, None)
+
+
+def _dot_css(specs: Sequence[MetricSpec]) -> str:
+    """Per-metric colour variable for the toggle's dot (the only per-metric style)."""
+    rules = "".join(f".st-key-{state.toggle_key(s.id)}{{--dot:{s.color};}}" for s in specs)
+    return f"<style>{rules}</style>"
+
+
+def _counter_html(selected: Sequence[str]) -> str:
+    n = len(selected)
+    hint = "Limit reached" if n >= state.MAX_SELECTED else f"Up to {state.MAX_SELECTED}"
+    return (
+        f'<div class="rg-picker-count"><span><b>{n}</b> of {state.MAX_SELECTED} selected</span>'
+        f"<span>{hint}</span></div>"
+    )
+
+
+def _toggle_help(spec: MetricSpec, avail: Availability) -> str:
+    parts = [spec.description]
+    if spec.id in COARSE_METRICS:
+        parts.append("Coarse: many ties or blanks, so its percentile moves in steps.")
+    if avail.reason:
+        parts.append(avail.reason)
+    return "  \n".join(parts)
+
+
+def render_metric_picker(window: int) -> None:
+    """Render the search box and the grouped toggles (call inside ``with st.sidebar``)."""
+    selected: list[str] = list(st.session_state.get(state.SELECTED, []))
+    all_groups = grouped_specs()
+    st.html(_dot_css([s for items in all_groups.values() for s in items]))
+
+    query = st.text_input(
+        "Search metrics",
+        key=state.SEARCH,
+        type="search",
+        live="300ms",
+        placeholder="Search metrics...",
+        label_visibility="collapsed",
+    )
+    st.html(_counter_html(selected))
+
+    searching = bool((query or "").strip())
+    initially_open = st.session_state.setdefault(state.EXPANDED_GROUPS, _initial_open_groups(selected))
+    shown_any = False
+    for group, specs in all_groups.items():
+        matches = search_specs(query, specs)
+        if not matches:
+            continue
+        shown_any = True
+        with st.expander(GROUP_LABELS[group], expanded=searching or group in initially_open):
+            for spec in matches:
+                avail = availability(spec, selected, window)
+                key = state.toggle_key(spec.id)
+                st.session_state[key] = spec.id in selected  # the selection list is the source of truth
+                st.toggle(
+                    spec.name,
+                    key=key,
+                    disabled=not avail.enabled,
+                    help=_toggle_help(spec, avail),
+                    on_change=_on_toggle,
+                    args=(spec.id,),
+                )
+    if not searching:
+        shown_any = True
+        with st.expander(GROUP_LABELS[BENCHMARK_GROUP], expanded=False):
+            st.html(f'<div class="rg-picker-note">{html.escape(BENCHMARK_NOTE)}</div>')
+    if not shown_any:
+        st.html('<div class="rg-picker-note">No metric matches your search.</div>')
+
+
+def _initial_open_groups(selected: Sequence[str]) -> set[str]:
+    """Groups open when the panel first loads: the ones holding the starting selection."""
+    registry = {s.id: s.group for s in list_metrics()}
+    opened = {registry[m] for m in selected if m in registry}
+    return opened or {next(iter(grouped_specs()))}

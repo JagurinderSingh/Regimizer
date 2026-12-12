@@ -1,8 +1,10 @@
 """Cross-chart hover sync: a shared vertical guide line + a point on every chart.
 
 Hovering any Plotly chart on the page marks the *same date* on all the other
-charts with a dashed vertical line and a dot in that chart's own line colour.
-Charts that have no value for that date (e.g. the first N days of a rolling
+charts with a dashed vertical line and a dot in that chart's own line colour (one dot per
+line, so the overlay chart marks every selected metric).
+The script also redraws charts when the left panel opens or closes, and handles the panel's
+open/close handle. Charts that have no value for that date (e.g. the first N days of a rolling
 N-day window, where the percentile is still NaN) show no marking at all.
 
 The hovered date is driven by the pointer position over the whole chart box, not only by
@@ -72,14 +74,16 @@ CROSSHAIR_SYNC_JS = r"""
     return String(x).slice(0, 10);
   }
 
-  function mainTrace(gd) {
-    var d = gd.data || [];
+  // Every drawn data line of a chart (one for the price chart, one per metric on the overlay).
+  // Marker-only traces (last-point dots) and the zero-width fill floor are not lines.
+  function lineTraces(gd) {
+    var d = gd.data || [], out = [];
     for (var i = 0; i < d.length; i++) {
       var t = d[i];
       if ((t.type && t.type !== 'scatter') || !t.x || !t.y) { continue; }
-      if (t.mode === 'lines' && t.line && t.line.width > 0) { return t; }
+      if (t.mode === 'lines' && t.line && t.line.width > 0) { out.push(t); }
     }
-    return null;
+    return out;
   }
 
   function ringOf(gd) {
@@ -93,31 +97,43 @@ CROSSHAIR_SYNC_JS = r"""
     return { color: '#111116', width: 2.5, size: 9 };
   }
 
-  // date -> value for the chart's main line; NaN / missing values are left out,
+  // date -> value for each of the chart's lines; NaN / missing values are left out,
   // which is exactly what makes warm-up periods show no marking.
   function seriesOf(gd) {
-    var t = mainTrace(gd);
-    if (!t) { return null; }
-    var c = gd.__rgSeries;
-    if (c && c.xRef === t.x && c.yRef === t.y) { return c; }
-    var xs = decode(t.x), ys = decode(t.y);
-    if (!xs || !ys) { return null; }
-    var map = new Map(), pts = [];
-    for (var i = 0; i < xs.length; i++) {
-      var k = dateKey(xs[i]);
-      if (!k) { continue; }
-      var ms = Date.parse(k + 'T00:00:00Z');
-      if (isFinite(ms)) { pts.push({ t: ms, k: k }); }
-      var v = ys[i];
-      if (v !== null && v !== undefined && isFinite(v)) { map.set(k, +v); }
+    var traces = lineTraces(gd);
+    if (!traces.length) { return null; }
+    var c = gd.__rgSeries, same = !!c && c.refs.length === traces.length;
+    for (var r = 0; same && r < traces.length; r++) {
+      same = c.refs[r].x === traces[r].x && c.refs[r].y === traces[r].y;
     }
-    // Full timeline (including NaN warm-up dates), ascending, for pointer -> date lookup.
-    pts.sort(function (a, b) { return a.t - b.t; });
-    var times = new Float64Array(pts.length), keys = new Array(pts.length);
-    for (var j = 0; j < pts.length; j++) { times[j] = pts[j].t; keys[j] = pts[j].k; }
+    if (same) { return c; }
+    var lines = [], times = null, keys = null;
+    for (var k = 0; k < traces.length; k++) {
+      var t = traces[k], xs = decode(t.x), ys = decode(t.y);
+      if (!xs || !ys) { continue; }
+      var map = new Map(), pts = [];
+      for (var i = 0; i < xs.length; i++) {
+        var key = dateKey(xs[i]);
+        if (!key) { continue; }
+        if (!times) {
+          var ms = Date.parse(key + 'T00:00:00Z');
+          if (isFinite(ms)) { pts.push({ t: ms, k: key }); }
+        }
+        var v = ys[i];
+        if (v !== null && v !== undefined && isFinite(v)) { map.set(key, +v); }
+      }
+      if (!times) {
+        // Full timeline (including NaN warm-up dates), ascending, for pointer -> date lookup.
+        pts.sort(function (a, b) { return a.t - b.t; });
+        times = new Float64Array(pts.length); keys = new Array(pts.length);
+        for (var j = 0; j < pts.length; j++) { times[j] = pts[j].t; keys[j] = pts[j].k; }
+      }
+      lines.push({ map: map, color: (t.line && t.line.color) || '#A78BFA' });
+    }
+    if (!lines.length) { return null; }
     c = gd.__rgSeries = {
-      xRef: t.x, yRef: t.y, map: map, times: times, keys: keys,
-      color: t.line.color || '#A78BFA', ring: ringOf(gd)
+      refs: traces.map(function (t) { return { x: t.x, y: t.y }; }),
+      lines: lines, times: times, keys: keys, ring: ringOf(gd)
     };
     return c;
   }
@@ -133,30 +149,40 @@ CROSSHAIR_SYNC_JS = r"""
     svg.style.cssText =
       'position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;overflow:visible;';
     var line = document.createElementNS(NS, 'line');
-    var dot = document.createElementNS(NS, 'circle');
     line.setAttribute('visibility', 'hidden');
-    dot.setAttribute('visibility', 'hidden');
     svg.appendChild(line);
-    svg.appendChild(dot);
     // Sit above the plot but below Plotly's hover tooltip layer.
     var tops = host.querySelectorAll(':scope > .main-svg');
     if (tops.length > 1) { host.insertBefore(svg, tops[tops.length - 1]); }
     else { host.appendChild(svg); }
-    ov = gd.__rgOverlay = { svg: svg, line: line, dot: dot };
+    ov = gd.__rgOverlay = { svg: svg, line: line, dots: [] };
     return ov;
+  }
+
+  // One dot per line, created on demand (the overlay chart can show several metrics).
+  function dotAt(ov, i) {
+    while (ov.dots.length <= i) {
+      var dot = document.createElementNS(NS, 'circle');
+      dot.setAttribute('visibility', 'hidden');
+      ov.svg.appendChild(dot);
+      ov.dots.push(dot);
+    }
+    return ov.dots[i];
   }
 
   function hide(gd) {
     var ov = gd.__rgOverlay;
     if (!ov) { return; }
     ov.line.setAttribute('visibility', 'hidden');
-    ov.dot.setAttribute('visibility', 'hidden');
+    for (var i = 0; i < ov.dots.length; i++) { ov.dots[i].setAttribute('visibility', 'hidden'); }
   }
 
   function place(gd, key) {
     var s = seriesOf(gd), fl = gd._fullLayout;
-    var v = s ? s.map.get(key) : undefined;
-    if (v === undefined || !fl || !fl.xaxis || !fl.yaxis || !fl.xaxis.d2p) { hide(gd); return; }
+    if (!s || !fl || !fl.xaxis || !fl.yaxis || !fl.xaxis.d2p) { hide(gd); return; }
+    var any = false;
+    for (var q = 0; q < s.lines.length; q++) { if (s.lines[q].map.has(key)) { any = true; break; } }
+    if (!any) { hide(gd); return; }
     var xa = fl.xaxis, ya = fl.yaxis, ov = overlayOf(gd);
     if (!ov) { return; }
 
@@ -164,7 +190,6 @@ CROSSHAIR_SYNC_JS = r"""
     var left = xa._offset, right = xa._offset + xa._length;
     if (!(px >= left - 0.5 && px <= right + 0.5)) { hide(gd); return; }   // outside zoomed range
     var top = ya._offset, bottom = ya._offset + ya._length;
-    var py = ya._offset + ya.d2p(v);
 
     // Style comes from the chart's own layout (theme.py: spikecolor / spikethickness /
     // spikedash), so dark and light themes both match. gd.layout is used because
@@ -179,16 +204,22 @@ CROSSHAIR_SYNC_JS = r"""
     if (dash) { ov.line.setAttribute('stroke-dasharray', dash); }
     else { ov.line.removeAttribute('stroke-dasharray'); }
     ov.line.setAttribute('visibility', 'visible');
-    if (py >= top - 1 && py <= bottom + 1) {
-      ov.dot.setAttribute('cx', px); ov.dot.setAttribute('cy', py);
-      ov.dot.setAttribute('r', s.ring.size / 2);
-      ov.dot.setAttribute('fill', s.color);
-      ov.dot.setAttribute('stroke', s.ring.color);
-      ov.dot.setAttribute('stroke-width', s.ring.width);
-      ov.dot.setAttribute('visibility', 'visible');
-    } else {
-      ov.dot.setAttribute('visibility', 'hidden');
+
+    for (var i = 0; i < s.lines.length; i++) {
+      var dot = dotAt(ov, i), v = s.lines[i].map.get(key);
+      var py = v === undefined ? NaN : ya._offset + ya.d2p(v);
+      if (v !== undefined && py >= top - 1 && py <= bottom + 1) {
+        dot.setAttribute('cx', px); dot.setAttribute('cy', py);
+        dot.setAttribute('r', s.ring.size / 2);
+        dot.setAttribute('fill', s.lines[i].color);
+        dot.setAttribute('stroke', s.ring.color);
+        dot.setAttribute('stroke-width', s.ring.width);
+        dot.setAttribute('visibility', 'visible');
+      } else {
+        dot.setAttribute('visibility', 'hidden');
+      }
     }
+    for (var j = s.lines.length; j < ov.dots.length; j++) { ov.dots[j].setAttribute('visibility', 'hidden'); }
   }
 
   var state = { key: null, src: null, raf: 0 };
@@ -298,6 +329,49 @@ CROSSHAIR_SYNC_JS = r"""
 
   new MutationObserver(scheduleScan).observe(document.body, { childList: true, subtree: true });
   scan();
+
+  // --- left panel: open / close, and keep every chart the width of its card --------------
+  function sidebarEl() { return document.querySelector('[data-testid="stSidebar"]'); }
+  function panelOpen() {
+    var sb = sidebarEl();
+    return !!sb && sb.getAttribute('data-collapsed') !== 'true';
+  }
+  function togglePanel() {
+    var btn = panelOpen()
+      ? (document.querySelector('[data-testid="stSidebarCollapseButton"] button') ||
+         document.querySelector('[data-testid="stSidebarCollapseButton"]'))
+      : (document.querySelector('button[data-testid="stExpandSidebarButton"]') ||
+         document.querySelector('[data-testid="stExpandSidebarButton"] button') ||
+         document.querySelector('[data-testid="stExpandSidebarButton"]'));
+    if (btn) { btn.click(); }
+  }
+  document.addEventListener('click', function (e) {
+    var t = e.target && e.target.closest ? e.target.closest('.rg-panel-toggle') : null;
+    if (t) { e.preventDefault(); togglePanel(); }
+  });
+
+  // Plotly only redraws on a window resize, which a panel toggle does not fire. Watch the
+  // main column's width and nudge Plotly (and the crosshair) once the layout has settled.
+  var lastWidth = 0, nudgeTimer = 0;
+  function nudge() {
+    nudgeTimer = 0;
+    window.dispatchEvent(new Event('resize'));
+    schedule();
+  }
+  function watchWidth() {
+    var main = document.querySelector('[data-testid="stMain"]');
+    if (!main || main.__rgWatched || typeof ResizeObserver === 'undefined') { return; }
+    main.__rgWatched = true;
+    new ResizeObserver(function () {
+      var w = Math.round(main.getBoundingClientRect().width);
+      if (w === lastWidth) { return; }
+      lastWidth = w;
+      clearTimeout(nudgeTimer);
+      nudgeTimer = setTimeout(nudge, 120);
+    }).observe(main);
+  }
+  watchWidth();
+  new MutationObserver(watchWidth).observe(document.body, { childList: true, subtree: true });
 })();
 """
 

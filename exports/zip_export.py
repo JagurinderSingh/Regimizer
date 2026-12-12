@@ -21,7 +21,7 @@ import io
 import re
 import zipfile
 from datetime import date, datetime
-from typing import Any
+from typing import Any, Mapping
 
 import pandas as pd
 
@@ -86,6 +86,12 @@ def csv_filenames(ticker: str, window: int) -> dict[str, str]:
     return {key: f"{prefix}_{_CSV_SUFFIXES[key]}.csv" for key in FRAME_KEYS}
 
 
+def extra_csv_filename(ticker: str, window: int, metric_id: str) -> str:
+    """Name of the CSV for one additional metric, e.g. 'GLD_30d_sharpe.csv'."""
+    prefix = f"{sanitize_filename_part(ticker)}_{_check_window(window)}d"
+    return f"{prefix}_{sanitize_filename_part(metric_id, 'metric').lower()}.csv"
+
+
 # ----------------------------------------------------------------------------------------
 # CSV
 # ----------------------------------------------------------------------------------------
@@ -128,9 +134,13 @@ def build_analysis_zip(
     returns: pd.DataFrame,
     volatility: pd.DataFrame,
     volume: pd.DataFrame,
+    extra_metrics: Mapping[str, pd.DataFrame] | None = None,
     generated_at: datetime | None = None,
 ) -> bytes:
     """Return the bytes of a ZIP holding one CSV per dashboard dataframe.
+
+    The four original files are always first and unchanged. `extra_metrics` ({metric_id: frame})
+    adds one more CSV per metric, named ``<TICKER>_<window>d_<metric_id>.csv``, after them.
 
     `generated_at` stamps the archive entries (defaults to now); pass a fixed value for
     byte-for-byte reproducible output.
@@ -142,6 +152,14 @@ def build_analysis_zip(
         "volume": _require_frame("volume percentile", volume),
     }
     names = csv_filenames(ticker, window)
+    extra_files = {
+        name: _require_frame(f"{metric_id} metric", frame)
+        for metric_id, frame in (extra_metrics or {}).items()
+        for name in [extra_csv_filename(ticker, window, metric_id)]
+    }
+    clashes = set(extra_files) & set(names.values())
+    if clashes:
+        raise ValueError(f"Extra metric file name(s) clash with the standard files: {sorted(clashes)}.")
 
     stamp = (generated_at or datetime.now()).timetuple()[:6]
     if stamp[0] < _ZIP_MIN_YEAR:
@@ -154,4 +172,9 @@ def build_analysis_zip(
             info.compress_type = zipfile.ZIP_DEFLATED
             info.external_attr = 0o644 << 16  # regular file, rw-r--r-- when unzipped on Unix/macOS
             archive.writestr(info, dataframe_to_csv_bytes(frames[key]))
+        for name, frame in extra_files.items():
+            info = zipfile.ZipInfo(name, date_time=stamp)
+            info.compress_type = zipfile.ZIP_DEFLATED
+            info.external_attr = 0o644 << 16
+            archive.writestr(info, dataframe_to_csv_bytes(frame))
     return buffer.getvalue()

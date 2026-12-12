@@ -1,0 +1,596 @@
+
+:root {
+    --font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --r-sm: 10px;
+    --r-md: 14px;
+    --r-lg: 20px;
+}
+
+/* ---------- chrome ---------- */
+/* The CSS/JS bootstrap element must take no space (it carries the crosshair script). */
+.stElementContainer:has(> [data-testid="stHtml"] > style) { display: none !important; }
+#MainMenu { visibility: hidden; }
+footer { visibility: hidden; }
+header[data-testid="stHeader"],
+[data-testid="stToolbar"],
+[data-testid="stDecoration"] {
+    display: none !important;
+    height: 0 !important;
+}
+
+/* ---------- canvas ---------- */
+.stApp {
+    background: var(--page-bg);
+    background-attachment: fixed;
+    color: var(--text-primary);
+    font-family: var(--font);
+    -webkit-font-smoothing: antialiased;
+}
+[data-testid="stAppViewContainer"],
+[data-testid="stMain"] { background: transparent !important; }
+
+.stApp :where(p, label, input, textarea, button, li, h1, h2, h3, h4, h5, h6, code, small) {
+    font-family: var(--font) !important;
+}
+
+.block-container {
+    max-width: 1480px !important;
+    padding: 26px 40px 72px !important;
+}
+
+::selection { background: color-mix(in srgb, var(--accent-primary) 35%, transparent); }
+.stApp button:focus-visible {
+    outline: 2px solid var(--accent-primary) !important;
+    outline-offset: 2px !important;
+}
+.stApp input:focus-visible { outline: none !important; }  /* the field wrapper shows the focus ring */
+
+/* ---------- brand bar ---------- */
+.rg-brand {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 0 2px 4px;
+}
+.rg-brand-left { display: flex; align-items: center; gap: 12px; }
+.rg-logo img { display: block; }
+.rg-logo {
+    width: 36px; height: 36px; border-radius: 11px;
+    display: grid; place-items: center;
+    background: var(--accent-gradient);
+    box-shadow: var(--btn-shadow), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+.rg-brand-name {
+    font-size: 19px; font-weight: 700; letter-spacing: -0.02em;
+    color: var(--text-primary);
+}
+.rg-brand-tag { font-size: 13px; color: var(--text-muted); }
+
+/* ---------- widget labels ---------- */
+[data-testid="stWidgetLabel"] { min-height: 20px !important; margin-bottom: 6px !important; }
+[data-testid="stWidgetLabel"] p,
+label {
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    letter-spacing: 0.01em !important;
+    color: var(--text-secondary) !important;
+}
+
+/* ---------- command bar ---------- */
+.st-key-command_bar {
+    position: relative;
+    z-index: 20;
+    overflow: visible !important;
+    background-color: var(--bg-elevated);
+    background-image: var(--card-sheen);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--r-lg);
+    padding: 18px 22px 22px;
+    box-shadow: var(--shadow-card);
+}
+[data-testid="stColumn"],
+[data-testid="stColumn"] > [data-testid="stVerticalBlock"] { position: relative; }
+
+/* ---------- inputs (React-Aria DOM first, BaseWeb fallback) ---------- */
+[data-testid="stTextInputRootElement"],
+[data-testid="stNumberInputContainer"],
+[data-testid="stDateInputField"],
+.stTextInput [data-baseweb="input"],
+.stNumberInput [data-baseweb="input"],
+.stDateInput [data-baseweb="input"] {
+    background-color: var(--bg-input) !important;
+    border: 1px solid var(--border-subtle) !important;
+    border-radius: 12px !important;
+    min-height: 44px !important;
+    transition: border-color 160ms ease-out, box-shadow 160ms ease-out;
+}
+.stTextInput [data-baseweb="base-input"],
+.stNumberInput [data-baseweb="base-input"],
+.stDateInput [data-baseweb="base-input"] {
+    background-color: transparent !important;
+    border: none !important;
+}
+[data-testid="stTextInputRootElement"]:hover,
+[data-testid="stNumberInputContainer"]:hover,
+[data-testid="stDateInputField"]:hover { border-color: var(--border-active) !important; }
+[data-testid="stTextInputRootElement"]:focus-within,
+[data-testid="stNumberInputContainer"]:focus-within,
+[data-testid="stDateInputField"]:focus-within,
+.stTextInput [data-baseweb="input"]:focus-within,
+.stNumberInput [data-baseweb="input"]:focus-within,
+.stDateInput [data-baseweb="input"]:focus-within {
+    border-color: var(--accent-primary) !important;
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent-primary) 18%, transparent) !important;
+}
+.stTextInput input,
+.stNumberInput input,
+.stDateInput input,
+[data-testid="stTextInputField"],
+[data-testid="stNumberInputField"] {
+    background-color: transparent !important;
+    color: var(--text-primary) !important;
+    font-size: 14px !important;
+    font-weight: 500 !important;
+    -webkit-text-fill-color: var(--text-primary);
+}
+[data-testid="stDateInputField"] [role="spinbutton"] { color: var(--text-primary) !important; font-weight: 500; }
+[data-testid="stDateInputField"] [aria-hidden="true"] { color: var(--text-muted) !important; }
+[data-testid="stDateInputField"] button,
+[data-testid="stTextInputIcon"],
+[data-testid="stTextInputClearButton"] { color: var(--text-muted) !important; background: transparent !important; }
+[data-testid="stDateInputField"] button:hover { color: var(--accent-text) !important; }
+.stTextInput input,
+[data-testid="stTextInputField"] { text-transform: uppercase !important; font-weight: 600 !important; letter-spacing: 0.02em; }
+.stTextInput input::placeholder,
+[data-testid="stTextInputField"]::placeholder {
+    text-transform: none; font-weight: 400; letter-spacing: 0;
+    color: var(--text-muted) !important; -webkit-text-fill-color: var(--text-muted);
+}
+.stNumberInput button,
+[data-testid="stNumberInputContainer"] button {
+    background: transparent !important;
+    color: var(--text-muted) !important;
+    border: none !important;
+}
+.stNumberInput button:hover,
+[data-testid="stNumberInputContainer"] button:hover { color: var(--accent-text) !important; }
+
+/* ---------- buttons ---------- */
+.st-key-compute_btn { margin-top: 26px !important; }
+.st-key-compute_btn button {
+    background: var(--accent-gradient) !important;
+    color: var(--text-inverse) !important;
+    border: none !important;
+    border-radius: 12px !important;
+    height: 44px !important;
+    font-weight: 600 !important;
+    font-size: 14px !important;
+    letter-spacing: 0.01em !important;
+    box-shadow: var(--btn-shadow), inset 0 1px 0 rgba(255, 255, 255, 0.24) !important;
+    transition: transform 150ms ease-out, filter 150ms ease-out, box-shadow 150ms ease-out !important;
+}
+.st-key-compute_btn button p { color: var(--text-inverse) !important; }
+.st-key-compute_btn button:hover {
+    color: var(--text-inverse) !important;
+    filter: brightness(1.08);
+    transform: translateY(-1px);
+}
+.st-key-compute_btn button:active { transform: translateY(0) scale(0.985); }
+
+.st-key-theme_toggle_btn { margin-top: 26px !important; }
+.st-key-theme_toggle_btn button {
+    width: 44px !important;
+    height: 44px !important;
+    min-height: 44px !important;
+    padding: 0 !important;
+    background-color: var(--bg-surface) !important;
+    color: var(--text-secondary) !important;
+    border: 1px solid var(--border-subtle) !important;
+    border-radius: 999px !important;
+    transition: border-color 150ms ease-out, color 150ms ease-out, background-color 150ms ease-out !important;
+}
+.st-key-theme_toggle_btn button:hover {
+    border-color: var(--accent-primary) !important;
+    color: var(--accent-text) !important;
+}
+
+/* ---------- locked (disabled) states ---------- */
+[data-testid="stDateInputField"]:has(input:disabled),
+[data-testid="stDateInputField"][aria-disabled="true"] { opacity: 0.75; cursor: not-allowed; }
+[data-testid="stDateInputField"]:has(input:disabled) * { cursor: not-allowed !important; }
+.st-key-compute_btn button:disabled,
+.st-key-compute_btn button[disabled] {
+    background: var(--bg-surface) !important;
+    color: var(--text-muted) !important;
+    box-shadow: none !important;
+    opacity: 0.9;
+    cursor: not-allowed !important;
+    transform: none !important;
+    filter: none !important;
+}
+.st-key-compute_btn button:disabled p { color: var(--text-muted) !important; }
+
+/* ---------- ticker autocomplete ---------- */
+.st-key-ticker_input { width: 100% !important; max-width: 100% !important; }
+.st-key-ticker_input_dropdown {
+    position: absolute !important;
+    top: 76px !important;
+    left: 0 !important;
+    z-index: 1000 !important;
+    width: max(100%, 400px) !important;
+    background-color: var(--bg-elevated) !important;
+    border: 1px solid var(--border-active) !important;
+    border-radius: 16px !important;
+    padding: 6px !important;
+    margin-top: 0 !important;
+    gap: 2px !important;
+    overflow: hidden !important;
+    box-shadow: var(--shadow-pop) !important;
+}
+.st-key-ticker_input_dropdown button {
+    background-color: transparent !important;
+    border: none !important;
+    border-radius: 11px !important;
+    color: var(--text-primary) !important;
+    display: flex !important;
+    justify-content: flex-start !important;
+    align-items: center !important;
+    text-align: left !important;
+    padding: 9px 12px !important;
+    height: auto !important;
+    min-height: 0 !important;
+    width: 100% !important;
+    transition: background-color 120ms ease-out !important;
+}
+.st-key-ticker_input_dropdown button > div {
+    width: 100% !important;
+    display: flex !important;
+    justify-content: flex-start !important;
+    align-items: center !important;
+    gap: 12px !important;
+    text-align: left !important;
+}
+.st-key-ticker_input_dropdown button [data-testid="stIconMaterial"] { color: var(--accent-text) !important; }
+.st-key-ticker_input_dropdown button:hover {
+    background-color: color-mix(in srgb, var(--accent-primary) 13%, transparent) !important;
+    color: var(--text-primary) !important;
+}
+.st-key-ticker_input_dropdown button p {
+    font-size: 13px !important;
+    line-height: 1.45 !important;
+    margin: 0 !important;
+    text-align: left !important;
+    width: 100% !important;
+    color: var(--text-primary) !important;
+}
+.st-key-ticker_input_dropdown button p strong { font-weight: 700; font-size: 14px; }
+.st-key-ticker_input_dropdown button p small,
+.st-key-ticker_input_dropdown button p [data-testid="stCaptionContainer"] { color: var(--text-muted) !important; }
+.st-key-ticker_input_dropdown button code {
+    font-size: 10.5px !important;
+    font-weight: 600 !important;
+    background-color: color-mix(in srgb, var(--accent-primary) 14%, transparent) !important;
+    color: var(--accent-text) !important;
+    border: none !important;
+    padding: 1px 8px !important;
+    border-radius: 999px !important;
+}
+
+/* ---------- date picker (React-Aria calendar) ---------- */
+[data-testid="stDateInputCalendar"] {
+    background-color: var(--bg-elevated) !important;
+    color: var(--text-primary) !important;
+    border: 1px solid var(--border-active) !important;
+    border-radius: 16px !important;
+    box-shadow: var(--shadow-pop) !important;
+    padding: 6px !important;
+}
+[data-testid="stDateInputCalendar"] * { font-family: var(--font) !important; }
+[data-testid="stDateInputCalendar"] header button,
+[data-testid="stDateInputCalendar"] select,
+[data-testid="stDateInputCalendar"] [role="combobox"] {
+    background-color: transparent !important;
+    color: var(--text-primary) !important;
+    border-radius: 10px !important;
+}
+[data-testid="stDateInputCalendar"] select option { background: var(--bg-elevated); color: var(--text-primary); }
+[data-testid="stDateInputCalendar"] header button:hover { background-color: var(--bg-surface) !important; }
+[data-testid="stDateInputCalendar"] th { color: var(--text-muted) !important; font-weight: 600 !important; }
+[data-testid="stDateInputCalendar"] [role="button"] {
+    color: var(--text-primary) !important;
+    border-radius: 10px !important;
+}
+[data-testid="stDateInputCalendar"] td [role="button"]:hover:not([data-disabled="true"]) {
+    background-color: color-mix(in srgb, var(--accent-primary) 18%, transparent) !important;
+}
+[data-testid="stDateInputCalendar"] [data-outside-month="true"],
+[data-testid="stDateInputCalendar"] [data-disabled="true"] { color: var(--text-muted) !important; opacity: 0.9; }
+[data-testid="stDateInputCalendar"] [data-selected="true"] {
+    background: var(--accent-gradient) !important;
+    color: #FFFFFF !important;
+    font-weight: 600;
+}
+
+/* ---------- native popovers (BaseWeb fallback, tooltips) ---------- */
+div[data-baseweb="popover"] > div {
+    background-color: var(--bg-elevated) !important;
+    border: 1px solid var(--border-active) !important;
+    border-radius: 16px !important;
+    box-shadow: var(--shadow-pop) !important;
+}
+div[data-baseweb="calendar"],
+div[data-baseweb="calendar"] * {
+    background-color: transparent !important;
+    color: var(--text-primary) !important;
+    font-family: var(--font) !important;
+}
+div[data-baseweb="calendar"] [role="button"]:hover {
+    background-color: color-mix(in srgb, var(--accent-primary) 16%, transparent) !important;
+    border-radius: 10px !important;
+}
+div[data-baseweb="calendar"] [aria-selected="true"],
+div[data-baseweb="calendar"] [aria-selected="true"] * {
+    background: var(--accent-gradient) !important;
+    color: #FFFFFF !important;
+    border-radius: 10px !important;
+}
+[data-testid="stTooltipIcon"], [data-testid="stTooltipIcon"] svg { color: var(--text-muted) !important; }
+[data-testid="stTooltipContent"] {
+    background-color: var(--bg-elevated) !important;
+    color: var(--text-primary) !important;
+    border: 1px solid var(--border-active) !important;
+    border-radius: 10px !important;
+}
+
+/* ---------- alerts & spinner ---------- */
+[data-testid="stAlert"] {
+    background-color: var(--bg-elevated) !important;
+    border: 1px solid var(--border-active) !important;
+    border-radius: var(--r-md) !important;
+    color: var(--text-primary) !important;
+}
+[data-testid="stAlert"]:has([data-testid="stAlertContentError"]) { box-shadow: inset 3px 0 0 var(--danger); }
+[data-testid="stAlert"]:has([data-testid="stAlertContentWarning"]) { box-shadow: inset 3px 0 0 var(--warning); }
+[data-testid="stSpinner"] { color: var(--text-secondary) !important; }
+[data-testid="stSpinner"] i,
+[data-testid="stSpinner"] svg { border-top-color: var(--accent-primary) !important; }
+
+/* ---------- page head (results) ---------- */
+.rg-pagehead { margin: 8px 2px 2px; }
+.rg-pagehead-main { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.rg-title {
+    font-size: 30px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.1;
+    color: var(--text-primary);
+}
+.rg-subtitle { font-size: 13.5px; color: var(--text-muted); margin-top: 6px; }
+
+/* Page-head row: title block on the left, "Download ZIP" pinned to the far right edge (flush
+   with the KPI cards / command bar). As in the design, the pill sits ~4px below the title block's
+   centre (its bottom edge just above the subtitle's): bottom-aligned, lifted by --dl-lift. */
+.st-key-pagehead_row [data-testid="stHorizontalBlock"] {
+    align-items: flex-end !important;
+    flex-wrap: nowrap !important;
+}
+.st-key-pagehead_row [data-testid="stColumn"]:first-child {
+    flex: 1 1 0 !important; width: auto !important; min-width: 0 !important;
+}
+.st-key-pagehead_row [data-testid="stColumn"]:last-child {
+    flex: 0 0 auto !important; width: auto !important; min-width: 0 !important;
+}
+.st-key-pagehead_row [data-testid="stColumn"]:last-child > [data-testid="stVerticalBlock"] {
+    align-items: flex-end;
+}
+
+/* ---------- download ZIP pill ---------- */
+.st-key-download_zip_btn { width: auto !important; margin-bottom: 4.5px; }
+.st-key-download_zip_btn [data-testid="stDownloadButton"] { display: flex; justify-content: flex-end; }
+.st-key-download_zip_btn button {
+    position: relative;
+    box-sizing: border-box !important;
+    height: 48px !important;
+    min-height: 48px !important;
+    min-width: 204px !important;
+    padding: 0 24.5px 0 35px !important;  /* measured from the design: slightly more room before the icon */
+    gap: 15px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    border: 2px solid transparent !important;
+    border-radius: 999px !important;
+    background: var(--dl-fill) padding-box, var(--dl-ring) border-box !important;
+    color: #FFFFFF !important;
+    box-shadow: var(--dl-glow) !important;
+    cursor: pointer;
+    transition: transform 150ms ease-out, filter 150ms ease-out, box-shadow 150ms ease-out !important;
+}
+.st-key-download_zip_btn button:hover {
+    color: #FFFFFF !important;
+    filter: brightness(1.1);
+    transform: translateY(-1px);
+}
+.st-key-download_zip_btn button:active { transform: translateY(0) scale(0.985); }
+.st-key-download_zip_btn button p,
+.st-key-download_zip_btn button [data-testid="stMarkdownContainer"] {
+    margin: 0 !important;
+    color: #FFFFFF !important;
+    font-size: 16px !important;
+    font-weight: 700 !important;
+    line-height: 1 !important;
+    letter-spacing: -0.005em !important;
+    white-space: nowrap !important;
+}
+.st-key-download_zip_btn button > div,
+.st-key-download_zip_btn button > div > span {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 17px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+.st-key-download_zip_btn button > div > span > span { display: inline-flex; align-items: center; margin: 0 !important; }
+/* Swap the icon-font glyph for the crisp 2px-stroke download icon used in the design. */
+.st-key-download_zip_btn button [data-testid="stIconMaterial"] {
+    flex: 0 0 20px;
+    width: 20px !important;
+    height: 20px !important;
+    margin: 0 !important;
+    font-size: 0 !important;
+    color: transparent !important;
+    background-color: #FFFFFF;
+    -webkit-mask: var(--dl-icon) center / contain no-repeat;
+    mask: var(--dl-icon) center / contain no-repeat;
+}
+/* NB: the SVG is percent-encoded on purpose. st.html's sanitizer drops a whole style block if its text contains a raw angle-bracket tag. */
+.st-key-download_zip_btn { --dl-icon: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='2%202%2020%2020'%20fill='none'%20stroke='black'%20stroke-width='1.8'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M21%2015v4a2%202%200%200%201-2%202H5a2%202%200%200%201-2-2v-4'/%3E%3Cpolyline%20points='7%2010%2012%2015%2017%2010'/%3E%3Cline%20x1='12'%20y1='15'%20x2='12'%20y2='3'/%3E%3C/svg%3E"); }
+@media (max-width: 640px) {
+    .st-key-pagehead_row [data-testid="stHorizontalBlock"] { flex-wrap: wrap !important; row-gap: 14px; }
+    .st-key-pagehead_row [data-testid="stColumn"]:first-child,
+    .st-key-pagehead_row [data-testid="stColumn"]:last-child { flex: 1 1 100% !important; }
+    .st-key-download_zip_btn { width: 100% !important; }
+    .st-key-download_zip_btn [data-testid="stDownloadButton"],
+    .st-key-download_zip_btn button { width: 100% !important; }
+}
+
+/* ---------- chips & pills ---------- */
+.rg-chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 5px 10px; border-radius: 999px;
+    font-size: 12px; font-weight: 600; line-height: normal;
+    color: color-mix(in srgb, var(--chip, var(--accent-text)) var(--chip-mix), var(--text-primary));
+    background: color-mix(in srgb, var(--chip, var(--accent-primary)) 14%, transparent);
+    border: 1px solid color-mix(in srgb, var(--chip, var(--accent-primary)) 24%, transparent);
+    font-variant-numeric: tabular-nums;
+}
+.rg-dot { width: 8px; height: 8px; border-radius: 999px; background: var(--chip, var(--accent-primary)); }
+.rg-pill {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 3px 9px; border-radius: 999px;
+    font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums;
+}
+.rg-pill.up   { color: var(--success-text); background: color-mix(in srgb, var(--success) 14%, transparent); }
+.rg-pill.down { color: var(--danger-text); background: color-mix(in srgb, var(--danger) 14%, transparent); }
+.rg-pill.flat { color: var(--text-secondary); background: var(--bg-surface); }
+
+/* ---------- KPI cards ---------- */
+.rg-kpi {
+    position: relative;
+    overflow: hidden;
+    display: flex; flex-direction: column; gap: 16px;
+    min-height: 150px;
+    height: 100%; box-sizing: border-box;
+    padding: 18px 20px 16px;
+    background-color: var(--bg-elevated);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--r-lg);
+    box-shadow: var(--shadow-card);
+    transition: border-color 160ms ease-out;
+}
+.rg-kpi::before {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(280px 150px at 0% 0%, color-mix(in srgb, var(--kpi) var(--kpi-glow), transparent), transparent 72%);
+}
+.rg-kpi:hover { border-color: color-mix(in srgb, var(--kpi) 40%, var(--border-subtle)); }
+.rg-kpi > * { position: relative; }
+.rg-kpi-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.rg-kpi-label { font-size: 13px; font-weight: 600; color: var(--text-secondary); }
+.rg-icon { width: 16px; height: 16px; display: block; }
+.rg-kpi-icon {
+    width: 32px; height: 32px; border-radius: 10px; flex: 0 0 auto;
+    display: grid; place-items: center; color: var(--kpi);
+    background: color-mix(in srgb, var(--kpi) 14%, transparent);
+    border: 1px solid color-mix(in srgb, var(--kpi) 24%, transparent);
+}
+.rg-kpi-body { flex: 1 1 auto; display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.rg-kpi-row { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.rg-kpi-value {
+    font-size: 34px; font-weight: 700; letter-spacing: -0.035em; line-height: 1;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-primary);
+}
+.rg-kpi-sub { font-size: 12.5px; font-weight: 500; color: var(--text-secondary); margin-top: 9px; font-variant-numeric: tabular-nums; }
+.rg-spark { flex: 0 0 auto; width: 101px; min-width: 0; max-width: none; height: auto; opacity: 0.95; }
+.rg-pill, .rg-kpi-value { white-space: nowrap; }
+
+/* equal-height KPI cards: stretch the Streamlit wrappers around each card */
+[data-testid="stHorizontalBlock"]:has(.rg-kpi) { align-items: stretch; }
+[data-testid="stColumn"]:has(.rg-kpi) { align-self: stretch; }
+[data-testid="stColumn"]:has(.rg-kpi) > [data-testid="stVerticalBlock"],
+[data-testid="stColumn"]:has(.rg-kpi) .stElementContainer,
+[data-testid="stColumn"]:has(.rg-kpi) [data-testid="stHtml"] {
+    height: 100%;
+}
+
+/* ---------- chart cards ---------- */
+[class*="st-key-card_"] {
+    position: relative;
+    background-color: var(--bg-elevated);
+    background-image: var(--card-sheen);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--r-lg);
+    padding: 20px 22px 12px;
+    box-shadow: var(--shadow-card);
+    gap: 0.35rem !important;
+}
+.st-key-card_price, .st-key-card_regime { min-height: 408px; }
+.rg-card-head {
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+    margin-bottom: 6px;
+}
+.rg-card-title { font-size: 16px; font-weight: 650; letter-spacing: -0.015em; color: var(--text-primary); }
+.rg-card-sub { font-size: 12.5px; color: var(--text-muted); margin-top: 3px; }
+.stPlotlyChart, [data-testid="stPlotlyChart"] { background: transparent !important; }
+
+/* ---------- percentile snapshot (gauge) ---------- */
+.rg-gauge-wrap { position: relative; width: 100%; max-width: 300px; margin: 8px auto 6px; }
+.rg-gauge { display: block; width: 100%; height: auto; filter: drop-shadow(0 0 10px color-mix(in srgb, var(--accent-primary) var(--arc-glow), transparent)); }
+.rg-gauge-center { position: absolute; left: 0; right: 0; bottom: 3%; text-align: center; }
+.rg-gauge-main { font-size: 26px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.1; color: var(--text-primary); }
+.rg-gauge-sub { font-size: 11.5px; font-weight: 500; color: var(--text-muted); margin-top: 2px; }
+.rg-legend { display: flex; flex-direction: column; margin-top: 4px; }
+.rg-legend-row {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 2px; border-top: 1px solid var(--border-subtle);
+}
+.rg-legend-name { font-size: 13px; font-weight: 500; color: var(--text-secondary); flex: 1; }
+.rg-legend-zone { font-size: 12px; color: var(--text-muted); }
+.rg-legend-val { font-size: 14px; font-weight: 700; color: var(--text-primary); font-variant-numeric: tabular-nums; min-width: 54px; text-align: right; }
+
+/* ---------- empty state ---------- */
+.rg-hero {
+    position: relative; overflow: hidden;
+    min-height: 60vh;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; padding: 48px 20px 120px;
+    margin-top: 14px;
+    border: 1px solid var(--border-subtle);
+    border-radius: 28px;
+    background-color: var(--bg-elevated);
+    background-image: var(--card-sheen);
+    box-shadow: var(--shadow-card);
+}
+.rg-orb { position: absolute; border-radius: 999px; filter: blur(80px); pointer-events: none; opacity: 0.5; animation: rg-drift 22s ease-in-out infinite alternate; }
+.rg-orb.a { width: 340px; height: 340px; left: 8%;  top: -80px;  background: var(--accent-primary); }
+.rg-orb.b { width: 300px; height: 300px; right: 6%; top: 20%;   background: var(--accent-secondary); animation-delay: -8s; }
+@keyframes rg-drift { from { transform: translate3d(0, 0, 0) scale(1); } to { transform: translate3d(36px, 28px, 0) scale(1.12); } }
+.rg-hero > :not(.rg-orb):not(.rg-bottom-wave) { position: relative; }
+.rg-hero-title {
+    max-width: 760px;
+    font-size: clamp(30px, 4.4vw, 52px); font-weight: 750; letter-spacing: -0.04em; line-height: 1.06;
+    color: var(--text-primary); margin-top: 22px;
+}
+.rg-hero-copy { max-width: 520px; font-size: 16px; line-height: 1.55; color: var(--text-secondary); margin-top: 16px; }
+.rg-hero-chips { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 26px; }
+.rg-hero-hint { font-size: 13px; color: var(--text-muted); margin-top: 22px; }
+.rg-bottom-wave { position: absolute; bottom: 0; left: 0; width: 100%; height: 120px; pointer-events: none; opacity: 0.8; }
+
+@media (prefers-reduced-motion: reduce) {
+    .rg-orb { animation: none; }
+    .stApp * { transition: none !important; }
+}
+@media (max-width: 900px) {
+    .block-container { padding: 16px 16px 48px !important; }
+    .rg-kpi-value { font-size: 28px; }
+    .rg-brand-tag { display: none; }
+    .st-key-card_price, .st-key-card_regime { min-height: 0; }
+}
