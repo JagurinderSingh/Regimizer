@@ -17,10 +17,13 @@ def build_price_chart(
     ticker: str,
     theme: str = "dark",
     x_range: tuple | None = None,
+    height: int | None = None,
 ) -> go.Figure:
     """Build an adjClose price line chart without mutating ohlc_df.
 
     x_range is the (start, end) timeline to show; it defaults to the span of ohlc_df["date"].
+    height is a fixed pixel height; the default (None) lets the chart fill its card, whose size
+    is set in styles_layout.css so the price and percentile cards fit one screen together.
     """
     if ohlc_df is None or ohlc_df.empty:
         raise ValueError("OHLCV DataFrame is empty.")
@@ -33,7 +36,7 @@ def build_price_chart(
     fig = go.Figure()
 
     layout = get_plotly_layout(theme)
-    layout["height"] = 300
+    layout["height"] = height
     layout["yaxis"]["tickprefix"] = "$"
     x_axis_range = padded_x_range(x_range if x_range is not None else time_range(ohlc_df["date"]))
     if x_axis_range is not None:

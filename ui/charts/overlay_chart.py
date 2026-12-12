@@ -21,7 +21,6 @@ from ui.charts.theme import (
 )
 from ui.formatting import BLANK, format_value
 
-OVERLAY_HEIGHT = 340
 LINE_WIDTH = 1.75
 
 
@@ -46,8 +45,12 @@ def build_overlay_chart(
     series: list[OverlaySeries],
     theme: str = "dark",
     x_range: tuple | None = None,
+    height: int | None = None,
 ) -> go.Figure:
-    """Percentile lines for 1+ metrics on one 0-100 chart. Raises ValueError if there are none."""
+    """Percentile lines for 1+ metrics on one 0-100 chart. Raises ValueError if there are none.
+
+    height is a fixed pixel height; the default (None) lets the chart fill its card.
+    """
     if not series:
         raise ValueError("Overlay chart needs at least one metric.")
     for s in series:
@@ -76,7 +79,7 @@ def build_overlay_chart(
             fig.add_trace(live)
 
     layout = get_plotly_layout(theme)
-    layout["height"] = OVERLAY_HEIGHT
+    layout["height"] = height
     x_axis_range = padded_x_range(x_range if x_range is not None else time_range(series[0].dates))
     if x_axis_range is not None:
         layout["xaxis"]["range"] = x_axis_range

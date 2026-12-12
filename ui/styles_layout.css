@@ -9,6 +9,9 @@
 [data-testid="stSidebar"] {
     background-color: var(--bg-elevated);
     background-image: var(--card-sheen);
+    /* pinned to the viewport (the panel starts at its top-left corner), so the sticky brand
+       header below can paint this exact same background and blend into the panel */
+    background-attachment: fixed;
     border-right: 1px solid var(--border-subtle);
 }
 /* The panel draws its own header (brand + handle); the native one is driven from the handle. */
@@ -16,12 +19,6 @@
 [data-testid="stSidebar"] [data-testid="stSidebarUserContent"] { padding: 0 14px 28px !important; }
 [data-testid="stSidebar"] [data-testid="stSidebarResizeHandle"] { opacity: 0.0; }
 [data-testid="stSidebar"] [data-testid="stVerticalBlock"] { gap: 0.35rem; }
-
-/* panel header stays put while the metric list scrolls, so the handle is always reachable */
-[data-testid="stSidebar"] .stElementContainer:has(> [data-testid="stHtml"] > .rg-brand-side) {
-    position: sticky; top: 0; z-index: 30;
-    background-color: var(--bg-elevated);
-}
 
 /* brand: the top row is shown in the panel while it is open, in the page while it is closed */
 .rg-brand-side { margin: 0 2px 18px; padding-top: 22px; }
@@ -38,12 +35,12 @@
 .rg-panel-toggle {
     width: 36px; height: 36px; padding: 0; flex: 0 0 auto;
     display: grid; place-items: center; cursor: pointer;
-    background-color: var(--bg-surface);
-    border: 1px solid var(--border-subtle);
+    background-color: transparent;
+    border: 1px solid transparent;
     border-radius: 10px;
     transition: border-color 150ms ease-out, background-color 150ms ease-out;
 }
-.rg-panel-toggle:hover { border-color: var(--accent-primary); }
+.rg-panel-toggle:hover { background-color: var(--bg-surface); border-color: var(--border-subtle); }
 .rg-panel-toggle:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 2px; }
 .rg-panel-toggle .rg-icon { width: 18px; height: 18px; }
 
@@ -143,15 +140,19 @@
 /* ---------- overlay card, legend chips, empty states ---------- */
 .rg-legend-chips { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .st-key-card_overlay .rg-card-head, .st-key-card_price .rg-card-head { flex-wrap: wrap; }
-.rg-overlay-empty { padding: 110px 20px; text-align: center; font-size: 13.5px; color: var(--text-muted); }
+.rg-overlay-empty { height: 100%; box-sizing: border-box; display: grid; place-items: center; padding: 0 20px; text-align: center; font-size: 13.5px; color: var(--text-muted); }
 .rg-kpi-empty .rg-kpi-value, .rg-kpi-empty .rg-kpi-label { color: var(--text-muted); }
-.st-key-card_price { min-height: 0; }
 
-/* panel header stays in view while the metric list scrolls (the close handle must stay reachable) */
+/* panel header stays in view while the metric list scrolls (the close handle must stay reachable).
+   It must be opaque for that, so it paints the panel's own background (colour + sheen, both pinned
+   to the viewport) instead of a flat colour: it then reads as part of the panel, not a pasted box. */
 [data-testid="stSidebar"] .stElementContainer:has(> [data-testid="stHtml"] > .rg-brand-side) {
     position: sticky; top: -22px; z-index: 6;
     margin: -22px -14px 0; padding: 22px 14px 2px;
+    width: calc(100% + 28px); max-width: none;  /* bleed 14px each side (margin alone only widened it to the left), so scrolled rows never peek out beside the header */
     background-color: var(--bg-elevated);
+    background-image: var(--card-sheen);
+    background-attachment: fixed;
 }
 
 /* ---------- command bar: wrap instead of squeezing when the page is narrow ---------- */
@@ -159,3 +160,38 @@
 .st-key-command_bar [data-testid="stColumn"] { min-width: 128px; flex: 1 1 128px !important; }
 .st-key-command_bar [data-testid="stColumn"]:first-child { flex-grow: 1.5 !important; }
 .st-key-command_bar [data-testid="stColumn"]:last-child { min-width: 0; flex: 0 0 44px !important; width: 44px !important; }
+
+/* ---------- price + percentile cards: both fit one screen, whatever the screen height ----------
+   Each card is half of the visible height, so the two stack exactly into one view once the page is
+   scrolled to them (no more scrolling up and down between them). The charts fill whatever the card
+   header leaves. Vertical budget: 12px above + 16px between the cards (Streamlit's own gap) + 12px
+   below the last card = 40px. Short windows keep a usable 300px minimum per card. */
+.block-container { padding-bottom: 12px !important; }
+.st-key-card_price, .st-key-card_overlay {
+    height: max(300px, calc((100vh - 40px) / 2));
+    height: max(300px, calc((100dvh - 40px) / 2));
+    min-height: 0;  /* cancels the 408px minimum the base stylesheet puts on the price card */
+    flex: 0 0 auto !important;  /* Streamlit gives containers flex: 1 1 0%, which would ignore the height */
+    box-sizing: border-box;
+    display: flex; flex-direction: column;
+    padding: 14px 20px 8px;
+    gap: 0.15rem !important;
+    overflow: hidden;
+}
+.st-key-card_price .rg-card-head, .st-key-card_overlay .rg-card-head { margin-bottom: 0; }
+.st-key-card_price .rg-card-sub, .st-key-card_overlay .rg-card-sub { margin-top: 2px; }
+/* the chart (or the empty-state note) takes all the height the header leaves */
+.st-key-card_price > .stElementContainer:has([data-testid="stPlotlyChart"], .rg-overlay-empty),
+.st-key-card_overlay > .stElementContainer:has([data-testid="stPlotlyChart"], .rg-overlay-empty) {
+    flex: 1 1 0 !important; min-height: 0 !important; height: auto !important;
+}
+.st-key-card_price [data-testid="stPlotlyChart"], .st-key-card_overlay [data-testid="stPlotlyChart"],
+.st-key-card_price [data-testid="stPlotlyChart"] > div, .st-key-card_overlay [data-testid="stPlotlyChart"] > div,
+.st-key-card_overlay [data-testid="stHtml"]:has(.rg-overlay-empty) {
+    height: 100% !important; min-height: 0 !important;
+}
+.st-key-card_price .js-plotly-plot, .st-key-card_overlay .js-plotly-plot,
+.st-key-card_price .plot-container, .st-key-card_overlay .plot-container,
+.st-key-card_price .svg-container, .st-key-card_overlay .svg-container {
+    height: 100% !important;
+}
