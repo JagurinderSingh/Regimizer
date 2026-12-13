@@ -16,16 +16,12 @@
 }
 /* The panel draws its own header (brand + handle); the native one is driven from the handle. */
 [data-testid="stSidebar"] [data-testid="stSidebarHeader"] { display: none !important; }
-[data-testid="stSidebar"] [data-testid="stSidebarUserContent"] { padding: 0 14px 28px !important; }
+[data-testid="stSidebar"] [data-testid="stSidebarUserContent"] { padding: 0 14px 96px !important; }  /* 96px tail: the last metric can always be scrolled clear of an OS taskbar / browser chrome overlapping the window's bottom edge */
 [data-testid="stSidebar"] [data-testid="stSidebarResizeHandle"] { opacity: 0.0; }
 [data-testid="stSidebar"] [data-testid="stVerticalBlock"] { gap: 0.35rem; }
 
 /* brand: the top row is shown in the panel while it is open, in the page while it is closed */
 .rg-brand-side { margin: 0 2px 18px; padding-top: 22px; }
-.rg-panel-title {
-    font-size: 20px; font-weight: 700; letter-spacing: -0.02em;
-    color: var(--text-primary); margin: 0 2px 12px;
-}
 .stApp:has([data-testid="stSidebar"][data-collapsed="false"]) .stElementContainer:has(> [data-testid="stHtml"] > .rg-brand-main) {
     display: none !important;
 }
@@ -148,7 +144,7 @@
    to the viewport) instead of a flat colour: it then reads as part of the panel, not a pasted box. */
 [data-testid="stSidebar"] .stElementContainer:has(> [data-testid="stHtml"] > .rg-brand-side) {
     position: sticky; top: -22px; z-index: 6;
-    margin: -22px -14px 0; padding: 22px 14px 2px;
+    margin: -22px -14px 0; padding: 22px 14px 14px;
     width: calc(100% + 28px); max-width: none;  /* bleed 14px each side (margin alone only widened it to the left), so scrolled rows never peek out beside the header */
     background-color: var(--bg-elevated);
     background-image: var(--card-sheen);
@@ -195,3 +191,25 @@
 .st-key-card_price .svg-container, .st-key-card_overlay .svg-container {
     height: 100% !important;
 }
+
+/* ---------- sidebar scroll hardening ----------
+   The ONLY scroller in the panel is [data-testid="stSidebarContent"]. Everything between it and the
+   metric list must size to its content and must never clip, otherwise the list is cut at the window
+   edge, cannot be scrolled, and the sticky header (which binds to the nearest clipping ancestor)
+   stops sticking. Streamlit/emotion sets these properties on the wrappers; !important wins. */
+[data-testid="stSidebar"] [data-testid="stSidebarContent"] {
+    overflow-y: auto !important; overflow-x: hidden !important;
+    overscroll-behavior: contain;
+}
+[data-testid="stSidebar"] [data-testid="stSidebarUserContent"],
+[data-testid="stSidebar"] [data-testid="stSidebarUserContent"] > div,
+[data-testid="stSidebar"] [data-testid="stSidebarUserContent"] > div > [data-testid="stVerticalBlock"] {
+    height: auto !important; max-height: none !important; min-height: 0 !important;
+    overflow: visible !important; contain: none !important;
+    flex: 0 0 auto !important;
+}
+/* nothing in the panel's column may be squeezed when height is tight: rows keep their natural height */
+[data-testid="stSidebar"] [data-testid="stVerticalBlock"] > * { flex-shrink: 0 !important; }
+[data-testid="stSidebar"] [data-testid="stExpander"],
+[data-testid="stSidebar"] [data-testid="stExpander"] details,
+[data-testid="stSidebar"] [data-testid="stExpanderDetails"] { max-height: none !important; }

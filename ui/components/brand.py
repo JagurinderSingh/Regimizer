@@ -43,7 +43,7 @@ def render_brand_bar(theme: str) -> None:
 
 
 def render_sidebar_head(theme: str) -> None:
-    """Brand and close handle at the top of the left panel."""
+    """Brand and close handle at the top of the left panel (the metric search sits directly below)."""
     st.html(
         f"""
         <div class="rg-brand rg-brand-side">
@@ -53,6 +53,5 @@ def render_sidebar_head(theme: str) -> None:
             </div>
             {_panel_toggle(theme)}
         </div>
-        <div class="rg-panel-title">Metrics</div>
         """
     )
