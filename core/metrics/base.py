@@ -9,6 +9,16 @@ compute() rules:
   * It returns a float Series with exactly the same index as ``ohlc_df`` (one raw value per row).
   * It uses only rows up to the current one (trailing windows only, never future rows).
   * Rows without enough history are NaN. It does not rank or percentile anything.
+
+A window the metric cannot use (shorter than ``min_window``, or as long as the data) is never an
+error: the pipeline returns a blank series together with the reason (see core/pipeline.py).
+
+Three kinds of metric exist:
+  * normal: every value is a function of the last ``window`` rows (``window_local=True``);
+  * recursive: Wilder / EMA style, each value depends on the previous one (``window_local=False``);
+    the first three windows are blank as warm-up;
+  * fixed-parameter (``window_independent=True``): MACD 12/26/9 and friends. The window only has to
+    be at least ``min_window``; above that the numbers do not change with it.
 """
 
 from __future__ import annotations
@@ -30,6 +40,9 @@ GROUPS = (
     "risk_adjusted",
     "serial_dependence",
     "volume_liquidity",
+    "trend_momentum",
+    "range_structure",
+    "money_flow",
     "market_relative",
 )
 DIRECTIONS = ("good", "risk", "neutral")  # high value is: good / riskier / neither
@@ -37,6 +50,9 @@ VALUE_FORMATS = ("pct", "ratio", "number", "compact")  # pct = value is already 
 
 _ID_RE = re.compile(r"^[a-z][a-z0-9_]*$")
 _COLOR_RE = re.compile(r"^#[0-9A-Fa-f]{6}$")
+
+# Benchmark columns are the benchmark's OHLCV columns with this prefix (bm_adjClose, ...).
+BENCHMARK_PREFIX = "bm_"
 
 DEFAULT_RAW_COLUMN = "{id}_{window}d"
 DEFAULT_PERCENTILE_COLUMN = "{id}_{window}d_percentile"
@@ -63,6 +79,12 @@ class MetricSpec:
     raw_column: str = DEFAULT_RAW_COLUMN
     percentile_column: str = DEFAULT_PERCENTILE_COLUMN
     uses_ohlc_range: bool = False  # True -> blank wherever the window holds a flagged OHLC row
+    window_independent: bool = False  # True -> fixed parameters (MACD 12/26/9): window only needs >= min_window
+    fixed_label: str | None = None  # shown next to a fixed-parameter metric, e.g. "fixed 12/26/9"
+    needs_benchmark: bool = False  # True -> reads the benchmark's bm_* columns
+    window_local: bool = True  # True -> each value depends only on the last `window` rows (can be chunked)
+    lookback_windows: int = 1  # window_local only: how many windows of earlier rows one value needs
+    range_mask_windows: int = 1  # blank this many windows after a flagged OHLC row (recursive range metrics: 3)
 
     def __post_init__(self) -> None:
         if not isinstance(self.id, str) or not _ID_RE.match(self.id):
@@ -108,9 +130,26 @@ class MetricSpec:
             raise ValueError(f"Metric '{self.id}': uses_ohlc_range must be a bool.")
         if self.uses_ohlc_range and not set(RANGE_COLUMNS) <= set(self.required_columns):
             raise ValueError(f"Metric '{self.id}': uses_ohlc_range needs required_columns {RANGE_COLUMNS}.")
+        for flag in ("window_independent", "needs_benchmark", "window_local"):
+            if not isinstance(getattr(self, flag), bool):
+                raise ValueError(f"Metric '{self.id}': {flag} must be a bool.")
+        if self.fixed_label is not None and (not isinstance(self.fixed_label, str) or not self.fixed_label.strip()):
+            raise ValueError(f"Metric '{self.id}': fixed_label must be a non-empty string or None.")
+        if self.fixed_label is not None and not self.window_independent:
+            raise ValueError(f"Metric '{self.id}': fixed_label only makes sense with window_independent=True.")
+        for flag in ("lookback_windows", "range_mask_windows"):
+            value = getattr(self, flag)
+            if isinstance(value, bool) or not isinstance(value, numbers.Integral) or value < 1:
+                raise ValueError(f"Metric '{self.id}': {flag} must be a positive integer.")
+        bench_cols = [c for c in self.required_columns if c.startswith(BENCHMARK_PREFIX)]
+        if self.needs_benchmark != bool(bench_cols):
+            raise ValueError(
+                f"Metric '{self.id}': needs_benchmark must be True exactly when required_columns "
+                f"include {BENCHMARK_PREFIX!r} columns."
+            )
         for field_name in ("raw_column", "percentile_column"):
             template = getattr(self, field_name)
-            if not isinstance(template, str) or "{window}" not in template:
+            if not isinstance(template, str) or (not self.window_independent and "{window}" not in template):
                 raise ValueError(f"Metric '{self.id}': {field_name} must be a template containing '{{window}}'.")
             try:
                 rendered = template.format(id=self.id, window=1)
@@ -118,6 +157,8 @@ class MetricSpec:
                 raise ValueError(f"Metric '{self.id}': bad {field_name} template {template!r}.") from exc
             if not rendered.isidentifier():
                 raise ValueError(f"Metric '{self.id}': {field_name} must render a column name like 'abc_1d'.")
+            if self.window_independent and template.format(id=self.id, window=1) != template.format(id=self.id, window=2):
+                raise ValueError(f"Metric '{self.id}': a window_independent metric's {field_name} must not depend on the window.")
         if self.raw_name(1) == self.percentile_name(1):
             raise ValueError(f"Metric '{self.id}': raw and percentile column names must differ.")
 

@@ -18,6 +18,12 @@ ICONS = {
     "trend": '<polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/>',
     "pulse": '<polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>',
     "bars": '<path d="M7 20V11"/><path d="M12 20V4"/><path d="M17 20v-6"/>',
+    # momentum gauge: a dial with a needle
+    "gauge": '<path d="M4 18a8 8 0 1 1 16 0"/><line x1="12" y1="18" x2="16" y2="10"/>',
+    # candlesticks: two candles, each a body with a wick
+    "candles": '<line x1="8" y1="3" x2="8" y2="21"/><rect x="5.5" y="7" width="5" height="9" rx="1"/><line x1="17" y1="5" x2="17" y2="19"/><rect x="14.5" y="9" width="5" height="6" rx="1"/>',
+    # money flow: opposing arrows
+    "flow": '<path d="M4 8h13"/><polyline points="14 5 17 8 14 11"/><path d="M20 16H7"/><polyline points="10 13 7 16 10 19"/>',
 }
 
 
@@ -104,11 +110,16 @@ def render_kpi_card(
     accent: str = "#8B5CF6",
     delta: tuple[str, str] | None = None,
     spark_svg: str = "",
+    sub_title: str | None = None,
 ) -> None:
-    """Render a single Aurora KPI card (label, hero value, delta pill, dot sparkline)."""
+    """Render a single Aurora KPI card (label, hero value, delta pill, dot sparkline).
+
+    `sub_title` is hover text for the line under the value (why the metric starts late or has a gap).
+    """
     pill = ""
     if delta is not None:
         pill = f'<span class="rg-pill {html.escape(delta[1])}" title="vs 5 sessions ago">{html.escape(delta[0])}</span>'
+    title_attr = f' title="{html.escape(sub_title, quote=True)}"' if sub_title else ""
     st.html(
         f"""
         <div class="rg-kpi" style="--kpi:{accent}">
@@ -122,7 +133,7 @@ def render_kpi_card(
                         <div class="rg-kpi-value">{html.escape(value)}</div>
                         {pill}
                     </div>
-                    <div class="rg-kpi-sub">{html.escape(sub_value)}</div>
+                    <div class="rg-kpi-sub"{title_attr}>{html.escape(sub_value)}</div>
                 </div>
                 {spark_svg}
             </div>

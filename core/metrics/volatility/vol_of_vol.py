@@ -36,4 +36,5 @@ SPEC = MetricSpec(
     color="#D97706",
     value_format="ratio",
     aliases=("volatility of volatility", "vvol"),
+    lookback_windows=2,  # a window of volatility readings, each over a window of returns
 )

@@ -9,8 +9,8 @@ import streamlit as st
 
 from core.kpi import price_growth
 from core.metrics.base import MetricSpec
-from core.metrics.registry import get_metric
-from core.pipeline import range_quality_summary
+from core.metrics.registry import get_metric, list_metrics
+from core.pipeline import MetricResult, blank_result
 from exports.zip_export import ZIP_MIME, build_analysis_zip, zip_filename
 from ui import state
 from ui.charts.overlay_chart import OverlaySeries, build_overlay_chart
@@ -31,11 +31,12 @@ from ui.components.kpi_cards import (
     value_chip,
 )
 from ui.components.legend_chips import LegendEntry, legend_chips_html
-from ui.components.metric_picker import min_windows, render_metric_picker
+from ui.components.metric_picker import benchmark_metric_ids, render_metric_picker
 from ui.components.ticker_input import lookup_ticker, ticker_name_input
 from ui.components.window_input import window_length_input
-from ui.data_access import load_metric_frame, load_ohlcv_data, load_tickers_registry
+from ui.data_access import load_metric_result, load_ohlcv_data, load_tickers_registry
 from ui.formatting import format_value
+from ui.labels import display_name, kpi_label, kpi_sub
 from ui.styles import inject_theme_css, theme_tokens
 
 # The three metrics the ZIP has always contained; they keep their files and names.
@@ -44,7 +45,7 @@ ORIGINAL_ZIP_METRICS = {
     "volatility": "close_to_close_vol",
     "volume": "volume",
 }
-# Existing icon per metric group (only the icons the app already has).
+# Icon per metric group (see ICONS in ui/components/kpi_cards.py).
 GROUP_ICONS = {
     "return_distribution": "trend",
     "volatility": "pulse",
@@ -52,6 +53,9 @@ GROUP_ICONS = {
     "risk_adjusted": "percent",
     "serial_dependence": "trend",
     "volume_liquidity": "bars",
+    "trend_momentum": "gauge",
+    "range_structure": "candles",
+    "money_flow": "flow",
     "market_relative": "percent",
 }
 CHART_CFG = {"displayModeBar": False, "scrollZoom": False}
@@ -83,15 +87,13 @@ def _selected_ids() -> list[str]:
     return list(st.session_state.get(state.SELECTED, []))
 
 
-def _picker_window() -> int:
-    """Window the picker should judge availability by: the computed one, else the input box."""
+def _picker_ticker() -> str | None:
+    """Ticker the picker judges benchmarks by: the computed one, else what is typed in the box."""
     active = st.session_state.get(state.ACTIVE_QUERY)
     if active:
-        return int(active["window"])
-    try:
-        return int(st.session_state.get("window_input", 30) or 30)
-    except (TypeError, ValueError):
-        return 30
+        return active["ticker"]
+    typed = st.session_state.get("ticker_input")
+    return str(typed).strip().upper() if typed else None
 
 
 def _render_command_bar(tickers_df):
@@ -122,7 +124,7 @@ def _render_command_bar(tickers_df):
         with col_end:
             selected_end = end_date_input(date_bounds, key="end_date_input")
         with col_window:
-            selected_window = window_length_input(key="window_input")
+            selected_window = window_length_input(selected_start, selected_end, key="window_input")
         with col_compute:
             compute_clicked = st.button(
                 "Compute",
@@ -145,6 +147,10 @@ def _render_command_bar(tickers_df):
     return selected_ticker, date_bounds, selected_start, selected_end, selected_window, compute_clicked
 
 
+def _plural(items: list, singular: str, plural: str) -> str:
+    return singular if len(items) == 1 else plural
+
+
 def _handle_compute(selected_ticker, date_bounds, selected_start, selected_end, selected_window) -> None:
     """Validate the inputs and store them as the active query."""
     live_ticker = (st.session_state.get("ticker_input") or selected_ticker or "").strip().upper()
@@ -158,25 +164,48 @@ def _handle_compute(selected_ticker, date_bounds, selected_start, selected_end, 
 
     window = int(selected_window)
     previous = st.session_state.get(state.ACTIVE_QUERY)
-    window_changed = previous is None or int(previous["window"]) != window
-    kept, dropped = state.prune_selection(_selected_ids(), min_windows(), window)
+    benchmark = st.session_state.get(state.BENCHMARK)
+    selection = _selected_ids()
+    notices: list[str] = []
+
+    if benchmark and state.is_blocked_benchmark(benchmark, live_ticker):
+        # A ticker cannot be its own benchmark: untick it, and the metrics that needed it go off.
+        st.session_state[state.BENCHMARK] = None
+        selection, removed = state.drop_benchmark_metrics(selection, benchmark_metric_ids())
+        text = f"{benchmark} is the ticker being analysed, so it cannot be its own benchmark and was unticked"
+        if removed:
+            names = ", ".join(get_metric(m).name for m in removed)
+            text += f"; {names} {_plural(removed, 'was', 'were')} switched off"
+        notices.append(text + ".")
+        benchmark = None
+
+    kept, unknown, over_cap = state.prune_selection(selection, [s.id for s in list_metrics()])
+    if unknown:
+        notices.append(
+            f"{', '.join(unknown)} {_plural(unknown, 'is', 'are')} no longer available, so "
+            f"{_plural(unknown, 'it was', 'they were')} switched off."
+        )
+    if over_cap:
+        names = ", ".join(get_metric(m).name for m in over_cap)
+        notices.append(f"Only {state.MAX_SELECTED} metrics can be on at once, so {names} {_plural(over_cap, 'was', 'were')} switched off.")
+
     st.session_state[state.ACTIVE_QUERY] = {
         "ticker": live_ticker,
         "start_date": selected_start.isoformat(),
         "end_date": selected_end.isoformat(),
         "window": window,
+        "benchmark": benchmark,
     }
-    if dropped:
-        known = [m for m in dropped if m in min_windows()]
+    selection_changed = kept != _selected_ids()
+    if selection_changed:
         st.session_state[state.SELECTED] = kept
-        if known:
-            names = ", ".join(get_metric(m).name for m in known)
-            verb = "needs" if len(known) == 1 else "need"
-            st.session_state[state.NOTICE] = (
-                f"{names} {verb} a longer window than {window} days, so it was switched off."
-            )
-    if dropped or window_changed:
-        st.rerun()  # the left panel already rendered this run with the old window / selection
+    if notices:
+        st.session_state[state.NOTICE] = " ".join(notices)
+    sidebar_stale = (
+        previous is None or previous["ticker"] != live_ticker or previous.get("benchmark") != benchmark
+    )
+    if selection_changed or notices or sidebar_stale:
+        st.rerun()  # the left panel already rendered this run with the old ticker / selection
 
 
 def _render_empty_state(selected: list[str], theme: str) -> None:
@@ -215,32 +244,66 @@ def _render_empty_state(selected: list[str], theme: str) -> None:
     )
 
 
-def _kpi_for(spec: MetricSpec, frame: pd.DataFrame, window: int, last_date: pd.Timestamp) -> None:
-    """One KPI card that follows one selected metric (latest percentile, raw value, trend)."""
+def _short(exc: Exception) -> str:
+    text = " ".join(str(exc).split())
+    return text if len(text) <= 70 else text[:67] + "..."
+
+
+def _result_for(q: dict, ohlc_df: pd.DataFrame, metric_id: str) -> MetricResult:
+    """One metric's result. A metric that fails (or whose benchmark cannot be loaded) becomes a blank
+    card with the reason, so the rest of the screen still renders."""
+    benchmark = q.get("benchmark") or ""
+    try:
+        return load_metric_result(q["ticker"], q["start_date"], q["end_date"], q["window"], metric_id, benchmark)
+    except Exception as exc:
+        if get_metric(metric_id).needs_benchmark and benchmark:
+            reason = f"Could not load {benchmark} data: {_short(exc)}"
+        else:
+            reason = f"Could not compute this metric: {_short(exc)}"
+        return blank_result(ohlc_df, metric_id, q["window"], reason, benchmark or None)
+
+
+def _kpi_for(spec: MetricSpec, result: MetricResult, window: int, last_date: pd.Timestamp, benchmark: str | None) -> None:
+    """One KPI card that follows one selected metric (latest percentile, raw value, trend).
+
+    A blank metric keeps its card: the value is "—" and the line under it says why.
+    """
+    frame = result.frame
     pct_col, raw_col = spec.percentile_name(window), spec.raw_name(window)
     latest_pct = _latest_valid(frame[pct_col])
     latest_raw = _latest_valid(frame[raw_col])
     as_of = _latest_valid_date(frame, pct_col)
-    sub = f"Raw: {format_value(latest_raw, spec.value_format)}"
-    if as_of is not None and as_of < last_date:
-        sub += f" · as of {as_of.date().isoformat()}"  # the metric is blank on the latest dates
+    sub, sub_title = kpi_sub(result, format_value(latest_raw, spec.value_format), as_of=as_of, last_date=last_date)
     render_kpi_card(
-        f"{spec.name} percentile",
+        kpi_label(spec, benchmark),
         f"{latest_pct:.1f}%" if latest_pct is not None else "—",
         sub,
         icon=GROUP_ICONS.get(spec.group, "percent"),
         accent=spec.color,
         delta=delta_vs(frame[pct_col]),
         spark_svg=dot_sparkline(tail_values(frame[pct_col]), spec.color, 0, 100),
+        sub_title=sub_title,
     )
 
 
 def _build_zip_bytes(q: dict, ohlc_df: pd.DataFrame, selected: list[str]) -> bytes:
-    """The ZIP: the three original files, plus one file per selected metric beyond those three."""
-    args = (q["ticker"], q["start_date"], q["end_date"], q["window"])
-    frames = {key: load_metric_frame(*args, metric_id) for key, metric_id in ORIGINAL_ZIP_METRICS.items()}
+    """The ZIP: the three original files, plus one file per selected metric beyond those three.
+
+    A blank metric still gets its file (all values empty). When a market-relative metric is selected the
+    benchmark's own OHLCV is included too.
+    """
+    benchmark = q.get("benchmark") or ""
+    frames = {key: _result_for(q, ohlc_df, metric_id).frame for key, metric_id in ORIGINAL_ZIP_METRICS.items()}
     original_ids = set(ORIGINAL_ZIP_METRICS.values())
-    extra = {m: load_metric_frame(*args, m) for m in selected if m not in original_ids}
+    extra_ids = [m for m in selected if m not in original_ids]
+    extra = {m: _result_for(q, ohlc_df, m).frame for m in extra_ids}
+    against_benchmark = [m for m in extra_ids if get_metric(m).needs_benchmark] if benchmark else []
+    benchmark_ohlcv = None
+    if against_benchmark:
+        try:
+            benchmark_ohlcv = load_ohlcv_data(benchmark, q["start_date"], q["end_date"])
+        except Exception:
+            benchmark_ohlcv = None  # the metric files are still written (blank), just without the prices
     return build_analysis_zip(
         ticker=q["ticker"],
         window=q["window"],
@@ -249,21 +312,23 @@ def _build_zip_bytes(q: dict, ohlc_df: pd.DataFrame, selected: list[str]) -> byt
         volatility=frames["volatility"],
         volume=frames["volume"],
         extra_metrics=extra,
+        benchmark=benchmark or None,
+        benchmark_metrics=against_benchmark,
+        benchmark_ohlcv=benchmark_ohlcv,
     )
 
 
 def _render_results(q: dict, theme: str) -> None:
     q_ticker, q_start, q_end, q_window = q["ticker"], q["start_date"], q["end_date"], q["window"]
+    q_benchmark = q.get("benchmark") or None
     selected = _selected_ids()
 
     try:
         with st.spinner(f"Fetching EOD data and computing {q_window}d metrics for {q_ticker}..."):
             ohlc_df = load_ohlcv_data(q_ticker, q_start, q_end)
-            loaded = [
-                (get_metric(m), load_metric_frame(q_ticker, q_start, q_end, q_window, m)) for m in selected
-            ]
             # One shared timeline for every chart (the fetched range, incl. the rolling warm-up).
             chart_x_range = time_range(ohlc_df["date"])
+            loaded = [(get_metric(m), _result_for(q, ohlc_df, m)) for m in selected]
     except Exception as exc:
         st.error(str(exc), title="Computation Error")
         st.stop()
@@ -300,18 +365,13 @@ def _render_results(q: dict, theme: str) -> None:
                 width="content",
             )
 
-    # --- Data-quality notice: only when flagged rows could affect a selected metric ---
-    if any(spec.uses_ohlc_range for spec, _ in loaded):
-        note = range_quality_summary(ohlc_df).message()
-        if note:
-            st.warning(note, title="Data quality notice")
-
     # --- KPI cards: one per selected metric, three slots ---
     kpi_cols = st.columns(state.MAX_SELECTED, gap="medium")
     for slot, col in enumerate(kpi_cols):
         with col:
             if slot < len(loaded):
-                _kpi_for(*loaded[slot], q_window, last_date)
+                spec, result = loaded[slot]
+                _kpi_for(spec, result, q_window, last_date, q_benchmark)
             else:
                 render_kpi_placeholder()
 
@@ -335,11 +395,13 @@ def _render_results(q: dict, theme: str) -> None:
     # --- Percentile overlay: every selected metric on one 0-100 band ---
     with st.container(key="card_overlay"):
         entries, series = [], []
-        for spec, frame in loaded:
+        for spec, result in loaded:
+            frame = result.frame
             pct_col, raw_col = spec.percentile_name(q_window), spec.raw_name(q_window)
-            entries.append(LegendEntry(spec.name, spec.color, _latest_valid(frame[pct_col])))
+            name = display_name(spec, q_benchmark)
+            entries.append(LegendEntry(name, spec.color, _latest_valid(frame[pct_col])))
             series.append(
-                OverlaySeries(spec.id, spec.name, spec.color, frame["date"], frame[pct_col], frame[raw_col], spec.value_format)
+                OverlaySeries(spec.id, name, spec.color, frame["date"], frame[pct_col], frame[raw_col], spec.value_format)
             )
         st.html(
             card_head(
@@ -369,7 +431,7 @@ def run() -> None:
 
     with st.sidebar:
         render_sidebar_head(theme)
-        render_metric_picker(_picker_window())
+        render_metric_picker(_picker_ticker())
 
     render_brand_bar(theme)
 

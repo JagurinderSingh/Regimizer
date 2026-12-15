@@ -1,12 +1,12 @@
 """Left-panel metric picker. Reads the registry, so adding a metric never needs a UI change.
 
-Rules: at most MAX_SELECTED metrics (hard cap); a metric whose minimum window is larger than the
-active window is disabled with a reason; search matches name, id and aliases.
+Rules: at most MAX_SELECTED metrics (hard cap); market-relative metrics stay greyed out until a
+benchmark is ticked (one benchmark at a time); a window that is too short for a metric never switches
+it off, its card explains why it is blank; search matches name, id and aliases.
 """
 
 from __future__ import annotations
 
-import html
 from dataclasses import dataclass
 from typing import Sequence
 
@@ -23,10 +23,13 @@ GROUP_LABELS = {
     "risk_adjusted": "Risk-adjusted",
     "serial_dependence": "Serial dependence",
     "volume_liquidity": "Volume & liquidity",
+    "trend_momentum": "Trend & momentum",
+    "range_structure": "Range & candle structure",
+    "money_flow": "Money flow",
     "market_relative": "Market-relative",
 }
 BENCHMARK_GROUP = "market_relative"
-BENCHMARK_NOTE = "Needs a benchmark series. Coming in a later release."
+NEEDS_BENCHMARK_REASON = "Choose a benchmark first."
 # Metrics the catalog marks as coarse (many ties or blanks, so their percentile moves in steps).
 COARSE_METRICS = frozenset({"jump_share", "hit_rate", "drawdown_duration", "runs_test_z", "roll_spread"})
 
@@ -53,12 +56,12 @@ def search_specs(query: str, specs: Sequence[MetricSpec]) -> list[MetricSpec]:
     return out
 
 
-def availability(spec: MetricSpec, selected: Sequence[str], window: int) -> Availability:
+def availability(spec: MetricSpec, selected: Sequence[str], benchmark: str | None = None) -> Availability:
     """Can this metric be switched ON right now? (A metric that is already on can always go off.)"""
     if spec.id in selected:
         return Availability(True)
-    if window < spec.min_window:
-        return Availability(False, f"Needs a window of at least {spec.min_window} days.")
+    if spec.needs_benchmark and not benchmark:
+        return Availability(False, NEEDS_BENCHMARK_REASON)
     if state.at_cap(selected):
         return Availability(False, f"Up to {state.MAX_SELECTED} metrics at a time. Turn one off first.")
     return Availability(True)
@@ -72,14 +75,44 @@ def grouped_specs() -> dict[str, list[MetricSpec]]:
     return {g: items for g, items in by_group.items() if items}
 
 
-def min_windows() -> dict[str, int]:
-    return {s.id: s.min_window for s in list_metrics()}
+def benchmark_metric_ids() -> list[str]:
+    return [s.id for s in list_metrics() if s.needs_benchmark]
+
+
+def _join_names(ids: Sequence[str]) -> str:
+    from core.metrics.registry import get_metric
+
+    return ", ".join(get_metric(m).name for m in ids)
 
 
 def _on_toggle(metric_id: str) -> None:
     on = bool(st.session_state.get(state.toggle_key(metric_id), False))
     st.session_state[state.SELECTED] = state.apply_toggle(st.session_state.get(state.SELECTED, []), metric_id, on)
     st.session_state.pop(state.NOTICE, None)
+
+
+def _on_benchmark_toggle(symbol: str) -> None:
+    """Tick = this benchmark and no other. Untick = no benchmark, and the market-relative metrics go off.
+
+    With results already on screen the active query follows at once (no Compute needed), so the
+    numbers update to the new benchmark on the next run.
+    """
+    on = bool(st.session_state.get(state.benchmark_toggle_key(symbol), False))
+    new = state.choose_benchmark(st.session_state.get(state.BENCHMARK), symbol, on)
+    st.session_state[state.BENCHMARK] = new
+    st.session_state.pop(state.NOTICE, None)
+    if new is None:
+        kept, removed = state.drop_benchmark_metrics(st.session_state.get(state.SELECTED, []), benchmark_metric_ids())
+        if removed:
+            st.session_state[state.SELECTED] = kept
+            verb = "needs" if len(removed) == 1 else "need"
+            st.session_state[state.NOTICE] = (
+                f"{_join_names(removed)} {verb} a benchmark, so {'it was' if len(removed) == 1 else 'they were'} "
+                "switched off. Choose a benchmark to use them again."
+            )
+    query = st.session_state.get(state.ACTIVE_QUERY)
+    if query is not None and query.get("benchmark") != new:
+        st.session_state[state.ACTIVE_QUERY] = {**query, "benchmark": new}
 
 
 def _dot_css(specs: Sequence[MetricSpec]) -> str:
@@ -101,14 +134,38 @@ def _toggle_help(spec: MetricSpec, avail: Availability) -> str:
     parts = [spec.description]
     if spec.id in COARSE_METRICS:
         parts.append("Coarse: many ties or blanks, so its percentile moves in steps.")
+    if spec.fixed_label:
+        parts.append(f"Fixed parameters ({spec.fixed_label}): the numbers do not change with the window.")
     if avail.reason:
         parts.append(avail.reason)
     return "  \n".join(parts)
 
 
-def render_metric_picker(window: int) -> None:
-    """Render the search box and the grouped toggles (call inside ``with st.sidebar``)."""
+def _render_benchmark_block(ticker: str | None) -> None:
+    """One checkbox per benchmark; ticking one clears the others. Shown above the market-relative metrics."""
+    current = st.session_state.get(state.BENCHMARK)
+    st.html('<div class="rg-picker-note rg-bm-head">Benchmark (choose one)</div>')
+    for symbol in state.BENCHMARKS:
+        blocked = state.is_blocked_benchmark(symbol, ticker)
+        key = state.benchmark_toggle_key(symbol)
+        st.session_state[key] = symbol == current and not blocked  # the stored choice is the source of truth
+        st.checkbox(
+            symbol,
+            key=key,
+            disabled=blocked,
+            help=state.benchmark_help(symbol, blocked=blocked),
+            on_change=_on_benchmark_toggle,
+            args=(symbol,),
+        )
+
+
+def render_metric_picker(ticker: str | None = None) -> None:
+    """Render the search box and the grouped toggles (call inside ``with st.sidebar``).
+
+    `ticker` is the ticker being analysed; it cannot be its own benchmark.
+    """
     selected: list[str] = list(st.session_state.get(state.SELECTED, []))
+    benchmark: str | None = st.session_state.get(state.BENCHMARK)
     all_groups = grouped_specs()
     st.html(_dot_css([s for items in all_groups.values() for s in items]))
 
@@ -131,8 +188,10 @@ def render_metric_picker(window: int) -> None:
             continue
         shown_any = True
         with st.expander(GROUP_LABELS[group], expanded=searching or group in initially_open):
+            if group == BENCHMARK_GROUP:
+                _render_benchmark_block(ticker)
             for spec in matches:
-                avail = availability(spec, selected, window)
+                avail = availability(spec, selected, benchmark)
                 key = state.toggle_key(spec.id)
                 st.session_state[key] = spec.id in selected  # the selection list is the source of truth
                 st.toggle(
@@ -143,10 +202,6 @@ def render_metric_picker(window: int) -> None:
                     on_change=_on_toggle,
                     args=(spec.id,),
                 )
-    if not searching:
-        shown_any = True
-        with st.expander(GROUP_LABELS[BENCHMARK_GROUP], expanded=False):
-            st.html(f'<div class="rg-picker-note">{html.escape(BENCHMARK_NOTE)}</div>')
     if not shown_any:
         st.html('<div class="rg-picker-note">No metric matches your search.</div>')
 

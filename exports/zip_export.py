@@ -8,6 +8,11 @@ One CSV per dataframe, nothing is dropped or recomputed:
     |-- GLD_30d_volatility_percentile.csv   rolling volatility + pctile   (vol_df)
     `-- GLD_30d_volume_percentile.csv       rolling volume + percentile   (volm_df)
 
+Metrics beyond those three get one more CSV each (``GLD_30d_sharpe.csv``). A market-relative metric names its
+benchmark (``GLD_30d_beta_vs_SPY.csv``) and, when one is selected, the benchmark's own prices are added
+(``GLD_30d_benchmark_SPY_ohlcv_raw.csv``). A metric that is blank for the chosen window still gets its file,
+with every value empty.
+
 The CSVs hold exactly what the charts are drawn from, including the empty (NaN) percentile
 cells of the rolling-window warm-up. The only presentation change is that the ``date`` column is
 written as ``YYYY-MM-DD`` (the data is daily, so no information is lost); frames are never mutated.
@@ -21,7 +26,7 @@ import io
 import re
 import zipfile
 from datetime import date, datetime
-from typing import Any, Mapping
+from typing import Any, Collection, Mapping
 
 import pandas as pd
 
@@ -86,10 +91,22 @@ def csv_filenames(ticker: str, window: int) -> dict[str, str]:
     return {key: f"{prefix}_{_CSV_SUFFIXES[key]}.csv" for key in FRAME_KEYS}
 
 
-def extra_csv_filename(ticker: str, window: int, metric_id: str) -> str:
-    """Name of the CSV for one additional metric, e.g. 'GLD_30d_sharpe.csv'."""
+def extra_csv_filename(ticker: str, window: int, metric_id: str, benchmark: str | None = None) -> str:
+    """Name of the CSV for one additional metric, e.g. 'GLD_30d_sharpe.csv'.
+
+    A metric measured against a benchmark names it: 'GLD_30d_beta_vs_SPY.csv'.
+    """
     prefix = f"{sanitize_filename_part(ticker)}_{_check_window(window)}d"
-    return f"{prefix}_{sanitize_filename_part(metric_id, 'metric').lower()}.csv"
+    name = sanitize_filename_part(metric_id, "metric").lower()
+    if benchmark:
+        name += f"_vs_{sanitize_filename_part(benchmark, 'benchmark')}"
+    return f"{prefix}_{name}.csv"
+
+
+def benchmark_csv_filename(ticker: str, window: int, benchmark: str) -> str:
+    """Name of the CSV holding the benchmark's own OHLCV, e.g. 'GLD_30d_benchmark_SPY_ohlcv_raw.csv'."""
+    prefix = f"{sanitize_filename_part(ticker)}_{_check_window(window)}d"
+    return f"{prefix}_benchmark_{sanitize_filename_part(benchmark, 'benchmark')}_ohlcv_raw.csv"
 
 
 # ----------------------------------------------------------------------------------------
@@ -135,12 +152,18 @@ def build_analysis_zip(
     volatility: pd.DataFrame,
     volume: pd.DataFrame,
     extra_metrics: Mapping[str, pd.DataFrame] | None = None,
+    benchmark: str | None = None,
+    benchmark_metrics: Collection[str] = (),
+    benchmark_ohlcv: pd.DataFrame | None = None,
     generated_at: datetime | None = None,
 ) -> bytes:
     """Return the bytes of a ZIP holding one CSV per dashboard dataframe.
 
     The four original files are always first and unchanged. `extra_metrics` ({metric_id: frame})
     adds one more CSV per metric, named ``<TICKER>_<window>d_<metric_id>.csv``, after them.
+
+    `benchmark_metrics` lists the ids in `extra_metrics` that are measured against `benchmark`; their files
+    name it. `benchmark_ohlcv`, when given, is written as one more CSV after the metric files.
 
     `generated_at` stamps the archive entries (defaults to now); pass a fixed value for
     byte-for-byte reproducible output.
@@ -152,11 +175,25 @@ def build_analysis_zip(
         "volume": _require_frame("volume percentile", volume),
     }
     names = csv_filenames(ticker, window)
+    extras = extra_metrics or {}
+    against = set(benchmark_metrics)
+    if against and not benchmark:
+        raise ValueError("benchmark_metrics were given without a benchmark name.")
+    if against - set(extras):
+        raise ValueError(f"benchmark_metrics not found in extra_metrics: {sorted(against - set(extras))}.")
+    if benchmark_ohlcv is not None and not benchmark:
+        raise ValueError("benchmark_ohlcv was given without a benchmark name.")
     extra_files = {
         name: _require_frame(f"{metric_id} metric", frame)
-        for metric_id, frame in (extra_metrics or {}).items()
-        for name in [extra_csv_filename(ticker, window, metric_id)]
+        for metric_id, frame in extras.items()
+        for name in [extra_csv_filename(ticker, window, metric_id, benchmark if metric_id in against else None)]
     }
+    if len(extra_files) != len(extras):
+        raise ValueError("Two extra metrics would be written to the same file name.")
+    if benchmark_ohlcv is not None:
+        extra_files[benchmark_csv_filename(ticker, window, benchmark)] = _require_frame(
+            "benchmark OHLCV", benchmark_ohlcv
+        )
     clashes = set(extra_files) & set(names.values())
     if clashes:
         raise ValueError(f"Extra metric file name(s) clash with the standard files: {sorted(clashes)}.")
