@@ -96,6 +96,30 @@ def _picker_ticker() -> str | None:
     return str(typed).strip().upper() if typed else None
 
 
+def _sanitize_benchmark_state() -> None:
+    """Make sure the stored benchmark is one of the five offered (a leftover symbol is cleared).
+
+    Runs before the left panel is drawn, so a stale choice can never be shown ticked or used for a metric.
+    """
+    stored = st.session_state.get(state.BENCHMARK)
+    query = st.session_state.get(state.ACTIVE_QUERY)
+    query_benchmark = query.get("benchmark") if query else None
+    benchmark, new_query_benchmark, kept, removed = state.sanitize_benchmarks(
+        stored, query_benchmark, _selected_ids(), benchmark_metric_ids()
+    )
+    if benchmark != stored:
+        st.session_state[state.BENCHMARK] = benchmark
+    if query and new_query_benchmark != query_benchmark:
+        st.session_state[state.ACTIVE_QUERY] = {**query, "benchmark": new_query_benchmark}
+    if removed:
+        st.session_state[state.SELECTED] = kept
+        names = ", ".join(get_metric(m).name for m in removed)
+        st.session_state[state.NOTICE] = (
+            f"The saved benchmark is no longer available, so {names} {_plural(removed, 'was', 'were')} switched off. "
+            "Choose a benchmark to use them again."
+        )
+
+
 def _render_command_bar(tickers_df):
     """Header row: ticker, dates, window, Compute and the theme toggle. Returns the user's inputs."""
     active_theme = st.session_state[state.THEME]
@@ -164,7 +188,7 @@ def _handle_compute(selected_ticker, date_bounds, selected_start, selected_end, 
 
     window = int(selected_window)
     previous = st.session_state.get(state.ACTIVE_QUERY)
-    benchmark = st.session_state.get(state.BENCHMARK)
+    benchmark = state.normalize_benchmark(st.session_state.get(state.BENCHMARK))
     selection = _selected_ids()
     notices: list[str] = []
 
@@ -251,12 +275,17 @@ def _short(exc: Exception) -> str:
 
 def _result_for(q: dict, ohlc_df: pd.DataFrame, metric_id: str) -> MetricResult:
     """One metric's result. A metric that fails (or whose benchmark cannot be loaded) becomes a blank
-    card with the reason, so the rest of the screen still renders."""
-    benchmark = q.get("benchmark") or ""
+    card with the reason, so the rest of the screen still renders.
+
+    Only a market-relative metric is given the benchmark: every other metric ignores it, so switching
+    the benchmark recomputes (and refetches) just the metrics that actually depend on it.
+    """
+    needs_benchmark = get_metric(metric_id).needs_benchmark
+    benchmark = (state.normalize_benchmark(q.get("benchmark")) or "") if needs_benchmark else ""
     try:
         return load_metric_result(q["ticker"], q["start_date"], q["end_date"], q["window"], metric_id, benchmark)
     except Exception as exc:
-        if get_metric(metric_id).needs_benchmark and benchmark:
+        if needs_benchmark and benchmark:
             reason = f"Could not load {benchmark} data: {_short(exc)}"
         else:
             reason = f"Could not compute this metric: {_short(exc)}"
@@ -292,7 +321,7 @@ def _build_zip_bytes(q: dict, ohlc_df: pd.DataFrame, selected: list[str]) -> byt
     A blank metric still gets its file (all values empty). When a market-relative metric is selected the
     benchmark's own OHLCV is included too.
     """
-    benchmark = q.get("benchmark") or ""
+    benchmark = state.normalize_benchmark(q.get("benchmark")) or ""
     frames = {key: _result_for(q, ohlc_df, metric_id).frame for key, metric_id in ORIGINAL_ZIP_METRICS.items()}
     original_ids = set(ORIGINAL_ZIP_METRICS.values())
     extra_ids = [m for m in selected if m not in original_ids]
@@ -320,7 +349,7 @@ def _build_zip_bytes(q: dict, ohlc_df: pd.DataFrame, selected: list[str]) -> byt
 
 def _render_results(q: dict, theme: str) -> None:
     q_ticker, q_start, q_end, q_window = q["ticker"], q["start_date"], q["end_date"], q["window"]
-    q_benchmark = q.get("benchmark") or None
+    q_benchmark = state.normalize_benchmark(q.get("benchmark"))
     selected = _selected_ids()
 
     try:
@@ -426,6 +455,7 @@ def run() -> None:
     """Render the whole screen (called by app.py on every Streamlit rerun)."""
     st.session_state.setdefault(state.THEME, "dark")
     st.session_state.setdefault(state.SELECTED, list(state.DEFAULT_METRICS))
+    _sanitize_benchmark_state()
     theme: str = st.session_state[state.THEME]
     inject_theme_css(theme)
 

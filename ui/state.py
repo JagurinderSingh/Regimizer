@@ -10,6 +10,8 @@ from __future__ import annotations
 import datetime as dt
 from typing import Iterable, Sequence
 
+from core.config import BENCHMARK_SYMBOLS
+
 MAX_SELECTED = 3
 DEFAULT_METRICS: tuple[str, ...] = ("rolling_return", "close_to_close_vol", "volume")
 
@@ -23,15 +25,19 @@ EXPANDED_GROUPS = "expanded_groups"
 TOGGLE_PREFIX = "mt_"
 BENCHMARK = "benchmark"
 BENCHMARK_TOGGLE_PREFIX = "bm_"
+CHIP_PREFIX = "chip_"
 
 # The benchmarks a market-relative metric can be measured against: symbol -> (ETF name, index it tracks).
+# Exactly five, in picker order (two per row: XLG OEF / SPY IJH / IJR). core.config.BENCHMARK_SYMBOLS
+# is the single list of allowed symbols; the check below keeps the two from drifting apart.
 BENCHMARKS: dict[str, tuple[str, str]] = {
+    "XLG": ("Invesco S&P 500 Top 50 ETF", "S&P 500 Top 50 Index"),
+    "OEF": ("iShares S&P 100 ETF", "S&P 100 Index"),
     "SPY": ("SPDR S&P 500 ETF Trust", "S&P 500 Index"),
-    "QQQ": ("Invesco QQQ Trust", "Nasdaq-100 Index"),
-    "IWM": ("iShares Russell 2000 ETF", "Russell 2000 Index"),
-    "DIA": ("SPDR Dow Jones Industrial Average ETF Trust", "Dow Jones Industrial Average"),
-    "MDY": ("SPDR S&P MidCap 400 ETF Trust", "S&P MidCap 400 Index"),
+    "IJH": ("iShares Core S&P Mid-Cap ETF", "S&P MidCap 400 Index"),
+    "IJR": ("iShares Core S&P Small-Cap ETF", "S&P SmallCap 600 Index"),
 }
+assert tuple(BENCHMARKS) == BENCHMARK_SYMBOLS, "state.BENCHMARKS and core.config.BENCHMARK_SYMBOLS must match"
 
 TRADING_DAYS_PER_CALENDAR_DAY = 252 / 365
 
@@ -42,6 +48,10 @@ def toggle_key(metric_id: str) -> str:
 
 def benchmark_toggle_key(symbol: str) -> str:
     return f"{BENCHMARK_TOGGLE_PREFIX}{symbol}"
+
+
+def chip_key(metric_id: str) -> str:
+    return f"{CHIP_PREFIX}{metric_id}"
 
 
 # --- metric selection ---------------------------------------------------------------------
@@ -78,17 +88,53 @@ def prune_selection(
 
 
 # --- benchmark ---------------------------------------------------------------------------
+def normalize_benchmark(value: object) -> str | None:
+    """`value` as one of the allowed benchmark symbols (trimmed, upper-case), else None.
+
+    Anything else, such as a symbol left over from an older version, means "no benchmark".
+    """
+    if not isinstance(value, str):
+        return None
+    symbol = value.strip().upper()
+    return symbol if symbol in BENCHMARKS else None
+
+
 def choose_benchmark(current: str | None, symbol: str, on: bool) -> str | None:
     """The benchmark after the user ticks or unticks `symbol`: one at a time, the newest tick wins.
 
     The result is always one of BENCHMARKS or None, whatever was stored before.
     """
-    current = current if current in BENCHMARKS else None
-    if symbol not in BENCHMARKS:
+    current = normalize_benchmark(current)
+    symbol = normalize_benchmark(symbol)
+    if symbol is None:
         return current
     if on:
         return symbol
     return None if current == symbol else current
+
+
+def sanitize_benchmarks(
+    benchmark: object,
+    query_benchmark: object,
+    selected: Sequence[str],
+    benchmark_metric_ids: Iterable[str],
+) -> tuple[str | None, str | None, list[str], list[str]]:
+    """Clean what is stored about the benchmark. Returns (benchmark, query_benchmark, selected, removed).
+
+    A stored benchmark that is not one of BENCHMARKS (left over from an older version, say) is cleared, and
+    the market-relative metrics, which cannot run without a benchmark, are switched off (`removed`).
+    A computed query that points at a symbol that is not allowed falls back to the ticked benchmark.
+    """
+    clean = normalize_benchmark(benchmark)
+    current = list(dict.fromkeys(selected))
+    removed: list[str] = []
+    if benchmark is not None and clean is None:
+        current, removed = drop_benchmark_metrics(current, benchmark_metric_ids)
+        return None, None, current, removed
+    query_clean = normalize_benchmark(query_benchmark)
+    if query_benchmark is not None and query_clean is None:
+        query_clean = clean
+    return clean, query_clean, current, removed
 
 
 def is_blocked_benchmark(symbol: str, ticker: str | None) -> bool:

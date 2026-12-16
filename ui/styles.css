@@ -594,8 +594,3 @@ div[data-baseweb="calendar"] [aria-selected="true"] * {
     .rg-brand-tag { display: none; }
     .st-key-card_price, .st-key-card_regime { min-height: 0; }
 }
-
-/* benchmark checkboxes (Market-relative group): compact rows, the info icon always visible */
-.rg-bm-head { margin: 2px 0 2px; font-weight: 600; letter-spacing: 0.02em; }
-[class*="st-key-bm_"] { margin: -2px 0; }
-[class*="st-key-bm_"] [data-testid="stTooltipIcon"] { opacity: 0.85; }

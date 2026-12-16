@@ -9,6 +9,7 @@ from __future__ import annotations
 import pandas as pd
 import streamlit as st
 
+from core.config import BENCHMARK_SYMBOLS
 from core.data.tickers_registry import get_tiingo_tickers
 from core.data.tiingo_client import fetch_ohlcv_data
 from core.metrics.registry import get_metric
@@ -42,7 +43,11 @@ def load_metric_result(
     fetched (and cached) the same way as the stock's. A failed fetch raises, so it is not cached.
     """
     spec = get_metric(metric_id)
-    benchmark_df = load_ohlcv_data(benchmark, start_date, end_date) if spec.needs_benchmark and benchmark else None
+    # Only a market-relative metric looks at the benchmark; every other metric is computed without one.
+    benchmark = (benchmark or "").strip().upper() if spec.needs_benchmark else ""
+    if benchmark and benchmark not in BENCHMARK_SYMBOLS:
+        raise ValueError(f"{benchmark} is not a supported benchmark (use one of {', '.join(BENCHMARK_SYMBOLS)}).")
+    benchmark_df = load_ohlcv_data(benchmark, start_date, end_date) if benchmark else None
     return compute_metric_result(
         load_ohlcv_data(ticker, start_date, end_date),
         metric_id,

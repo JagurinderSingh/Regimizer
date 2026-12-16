@@ -91,6 +91,12 @@ def _on_toggle(metric_id: str) -> None:
     st.session_state.pop(state.NOTICE, None)
 
 
+def _on_chip_remove(metric_id: str) -> None:
+    """The x on a chip: switch that metric off (same rule as its toggle)."""
+    st.session_state[state.SELECTED] = state.apply_toggle(st.session_state.get(state.SELECTED, []), metric_id, False)
+    st.session_state.pop(state.NOTICE, None)
+
+
 def _on_benchmark_toggle(symbol: str) -> None:
     """Tick = this benchmark and no other. Untick = no benchmark, and the market-relative metrics go off.
 
@@ -98,7 +104,7 @@ def _on_benchmark_toggle(symbol: str) -> None:
     numbers update to the new benchmark on the next run.
     """
     on = bool(st.session_state.get(state.benchmark_toggle_key(symbol), False))
-    new = state.choose_benchmark(st.session_state.get(state.BENCHMARK), symbol, on)
+    new = state.choose_benchmark(st.session_state.get(state.BENCHMARK), symbol, on)  # always one of the five, or None
     st.session_state[state.BENCHMARK] = new
     st.session_state.pop(state.NOTICE, None)
     if new is None:
@@ -117,7 +123,9 @@ def _on_benchmark_toggle(symbol: str) -> None:
 
 def _dot_css(specs: Sequence[MetricSpec]) -> str:
     """Per-metric colour variable for the toggle's dot (the only per-metric style)."""
-    rules = "".join(f".st-key-{state.toggle_key(s.id)}{{--dot:{s.color};}}" for s in specs)
+    rules = "".join(
+        f".st-key-{state.toggle_key(s.id)},.st-key-{state.chip_key(s.id)}{{--dot:{s.color};}}" for s in specs
+    )
     return f"<style>{rules}</style>"
 
 
@@ -128,6 +136,29 @@ def _counter_html(selected: Sequence[str]) -> str:
         f'<div class="rg-picker-count"><span><b>{n}</b> of {state.MAX_SELECTED} selected</span>'
         f"<span>{hint}</span></div>"
     )
+
+
+def _render_selected_chips(selected: Sequence[str]) -> None:
+    """One chip per switched-on metric, in the order picked; the x switches it off.
+
+    Drawn from the live selection on every run, so it follows each toggle, each x and each metric
+    that is switched off because the benchmark was removed.
+    """
+    if not selected:
+        return
+    from core.metrics.registry import get_metric
+
+    with st.container(key="selected_chips"):
+        for metric_id in selected:
+            spec = get_metric(metric_id)
+            st.button(
+                spec.name,
+                key=state.chip_key(metric_id),
+                icon=":material/close:",
+                help=f"Switch off {spec.name}",
+                on_click=_on_chip_remove,
+                args=(metric_id,),
+            )
 
 
 def _toggle_help(spec: MetricSpec, avail: Availability) -> str:
@@ -142,21 +173,23 @@ def _toggle_help(spec: MetricSpec, avail: Availability) -> str:
 
 
 def _render_benchmark_block(ticker: str | None) -> None:
-    """One checkbox per benchmark; ticking one clears the others. Shown above the market-relative metrics."""
-    current = st.session_state.get(state.BENCHMARK)
+    """One checkbox per benchmark (exactly the five in state.BENCHMARKS), two per row; ticking one clears
+    the others. Shown above the market-relative metrics."""
+    current = state.normalize_benchmark(st.session_state.get(state.BENCHMARK))
     st.html('<div class="rg-picker-note rg-bm-head">Benchmark (choose one)</div>')
-    for symbol in state.BENCHMARKS:
-        blocked = state.is_blocked_benchmark(symbol, ticker)
-        key = state.benchmark_toggle_key(symbol)
-        st.session_state[key] = symbol == current and not blocked  # the stored choice is the source of truth
-        st.checkbox(
-            symbol,
-            key=key,
-            disabled=blocked,
-            help=state.benchmark_help(symbol, blocked=blocked),
-            on_change=_on_benchmark_toggle,
-            args=(symbol,),
-        )
+    with st.container(key="benchmark_grid"):
+        for symbol in state.BENCHMARKS:
+            blocked = state.is_blocked_benchmark(symbol, ticker)
+            key = state.benchmark_toggle_key(symbol)
+            st.session_state[key] = symbol == current and not blocked  # the stored choice is the source of truth
+            st.checkbox(
+                symbol,
+                key=key,
+                disabled=blocked,
+                help=state.benchmark_help(symbol, blocked=blocked),
+                on_change=_on_benchmark_toggle,
+                args=(symbol,),
+            )
 
 
 def render_metric_picker(ticker: str | None = None) -> None:
@@ -165,7 +198,7 @@ def render_metric_picker(ticker: str | None = None) -> None:
     `ticker` is the ticker being analysed; it cannot be its own benchmark.
     """
     selected: list[str] = list(st.session_state.get(state.SELECTED, []))
-    benchmark: str | None = st.session_state.get(state.BENCHMARK)
+    benchmark: str | None = state.normalize_benchmark(st.session_state.get(state.BENCHMARK))
     all_groups = grouped_specs()
     st.html(_dot_css([s for items in all_groups.values() for s in items]))
 
@@ -178,6 +211,7 @@ def render_metric_picker(ticker: str | None = None) -> None:
         label_visibility="collapsed",
     )
     st.html(_counter_html(selected))
+    _render_selected_chips(selected)
 
     searching = bool((query or "").strip())
     initially_open = st.session_state.setdefault(state.EXPANDED_GROUPS, _initial_open_groups(selected))
