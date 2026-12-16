@@ -10,7 +10,8 @@ import html
 import pandas as pd
 import streamlit as st
 
-from core.kpi import PriceGrowth, format_growth, format_price_range
+from core.kpi import PriceGrowth
+from ui.components.live_pills import price_pills_html
 
 
 ICONS = {
@@ -155,20 +156,12 @@ def value_chip(text: str, color: str) -> str:
     return f'<span class="rg-chip" style="--chip:{color}">{html.escape(text)}</span>'
 
 
-GROWTH_CHIP_COLORS = {"up": "var(--success)", "down": "var(--danger)", "flat": "var(--text-secondary)"}
-
-
 def price_stat_chips(growth: PriceGrowth) -> str:
-    """Price-card header chips: growth (CAGR / Total Return) then the first -> last adjClose range."""
-    price_range = format_price_range(growth)
-    if price_range is None:
-        return ""
-    return (
-        '<div style="display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:12px">'
-        + value_chip(format_growth(growth), GROWTH_CHIP_COLORS[growth.tone])
-        + value_chip(price_range, "var(--accent-primary)")
-        + "</div>"
-    )
+    """Price-card header pills: growth (CAGR / Total Return), first -> last adjClose, hidden date pill.
+
+    The pills follow the pointer (see ui/components/live_pills.py and ui/charts/crosshair_sync.py).
+    """
+    return price_pills_html(growth)
 
 
 LOGO_PATH = "M3 15c3 0 3.5-7 6.5-7s3 8 6 8 3-5 5.5-5"

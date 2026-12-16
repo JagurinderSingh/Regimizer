@@ -32,6 +32,7 @@ def _build_layout(
     hover_bg: str,
     hover_text: str,
     hover_border: str,
+    dot_ring: str,
 ) -> dict[str, Any]:
     """Assemble a shared layout: transparent canvas, dotted hairline grid, chip tooltip."""
     axis = dict(
@@ -75,6 +76,8 @@ def _build_layout(
         ),
         hovermode="x unified",
         showlegend=False,
+        # Read by crosshair_sync.py: the ring colour of the dots it draws on the hovered date.
+        meta=dict(dotRing=dot_ring),
     )
 
 
@@ -86,6 +89,7 @@ PLOTLY_LAYOUT_DARK: dict[str, Any] = _build_layout(
     hover_bg="#1B1B24",
     hover_text="#F5F5F8",
     hover_border="#383A47",
+    dot_ring="#111116",
 )
 
 PLOTLY_LAYOUT_LIGHT: dict[str, Any] = _build_layout(
@@ -96,6 +100,7 @@ PLOTLY_LAYOUT_LIGHT: dict[str, Any] = _build_layout(
     hover_bg="#0E0F1A",
     hover_text="#FFFFFF",
     hover_border="#0E0F1A",
+    dot_ring="#FFFFFF",
 )
 
 
@@ -159,27 +164,3 @@ def build_area_scatter(
         )
     except (ValueError, TypeError):
         return go.Scatter(fill=fill, fillcolor=hex_to_rgba(color, 0.10), **scatter_kwargs)
-
-
-def last_point_trace(
-    x: pd.Series,
-    y: pd.Series,
-    color: str,
-    theme: str,
-) -> go.Scatter | None:
-    """Marker on the most recent valid observation (None if the series is empty)."""
-    y_valid = pd.to_numeric(y, errors="coerce").dropna()
-    if y_valid.empty:
-        return None
-    idx = y_valid.index[-1]
-    ring = "#FFFFFF" if theme == "light" else "#111116"
-    return go.Scatter(
-        x=[x.loc[idx]],
-        y=[y_valid.loc[idx]],
-        mode="markers",
-        marker=dict(size=9, color=color, line=dict(color=ring, width=2.5)),
-        # The marker sits at the very end of the timeline; never let the plot area clip it.
-        cliponaxis=False,
-        hoverinfo="skip",
-        showlegend=False,
-    )

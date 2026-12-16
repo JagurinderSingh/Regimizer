@@ -30,7 +30,7 @@ from ui.components.kpi_cards import (
     tail_values,
     value_chip,
 )
-from ui.components.legend_chips import LegendEntry, legend_chips_html
+from ui.components.legend_chips import LegendEntry, latest_raw_label, legend_chips_html
 from ui.components.metric_picker import benchmark_metric_ids, render_metric_picker
 from ui.components.ticker_input import lookup_ticker, ticker_name_input
 from ui.components.window_input import window_length_input
@@ -434,7 +434,14 @@ def _render_results(q: dict, theme: str) -> None:
             frame = result.frame
             pct_col, raw_col = spec.percentile_name(q_window), spec.raw_name(q_window)
             name = display_name(spec, q_benchmark)
-            entries.append(LegendEntry(name, spec.color, _latest_valid(frame[pct_col])))
+            entries.append(
+                LegendEntry(
+                    name,
+                    spec.color,
+                    _latest_valid(frame[pct_col]),
+                    latest_raw_label(frame, pct_col, raw_col, spec.value_format),
+                )
+            )
             series.append(
                 OverlaySeries(spec.id, name, spec.color, frame["date"], frame[pct_col], frame[raw_col], spec.value_format)
             )

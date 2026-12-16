@@ -6,7 +6,6 @@ import plotly.graph_objects as go
 from ui.charts.theme import (
     build_area_scatter,
     get_plotly_layout,
-    last_point_trace,
     padded_x_range,
     time_range,
 )
@@ -73,9 +72,6 @@ def build_price_chart(
             hovertemplate="adjClose  <b>$%{y:,.2f}</b><extra></extra>",
         )
     )
-    live = last_point_trace(ohlc_df["date"], prices, line_color, theme)
-    if live is not None:
-        fig.add_trace(live)
 
     fig.update_layout(**layout)
     return fig

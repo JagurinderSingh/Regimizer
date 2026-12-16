@@ -134,7 +134,25 @@
 [class*="st-key-mt_"] [data-testid="stTooltipIcon"] button { background: transparent !important; border: none !important; padding: 0 !important; }
 
 /* ---------- overlay card, legend chips, empty states ---------- */
-.rg-legend-chips { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+/* ---------- live header pills (follow the pointer; see ui/components/live_pills.py) ----------
+   Every pill keeps one width while its text changes: each .rg-live-slot stacks the live text and
+   invisible .rg-live-sz sizers (the widest text it can show) in one grid cell, so hovering never
+   makes the row reflow, wrap or resize the chart. The row hugs the right edge, also when it wraps. */
+.rg-live { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; margin-left: auto; max-width: 100%; min-width: 0; }
+.rg-live-price { gap: 12px; }
+.rg-live .rg-chip { white-space: nowrap; max-width: 100%; min-width: 0; }
+.rg-live-slot { display: inline-grid; justify-items: center; white-space: nowrap; }
+.rg-live-slot > * { grid-area: 1 / 1; }
+.rg-live-pct { justify-items: end; }   /* percent right-aligned, raw value hugs the dot before it */
+.rg-live-raw { justify-items: start; }
+.rg-live-sz { visibility: hidden; pointer-events: none; user-select: none; }
+.rg-live-sep { opacity: 0.55; }
+.rg-live-metric .rg-dot { flex: none; }
+.rg-live-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; margin-right: 2px; }
+.rg-live-metric .rg-live-slot, .rg-live-metric .rg-live-sep { flex: none; }
+/* the date pill is invisible (but keeps its space, so nothing shifts) until a chart is hovered */
+.rg-live-date { visibility: hidden; flex: none; }
+.rg-live-date.is-on { visibility: visible; }
 .st-key-card_overlay .rg-card-head, .st-key-card_price .rg-card-head { flex-wrap: wrap; }
 .rg-overlay-empty { height: 100%; box-sizing: border-box; display: grid; place-items: center; padding: 0 20px; text-align: center; font-size: 13.5px; color: var(--text-muted); }
 .rg-kpi-empty .rg-kpi-value, .rg-kpi-empty .rg-kpi-label { color: var(--text-muted); }

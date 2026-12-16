@@ -15,7 +15,6 @@ import plotly.graph_objects as go
 from ui.charts.theme import (
     build_area_scatter,
     get_plotly_layout,
-    last_point_trace,
     padded_x_range,
     time_range,
 )
@@ -73,10 +72,6 @@ def build_overlay_chart(
             fig.add_trace(build_area_scatter(color=s.color, theme=theme, fill="tozeroy", **kwargs))
         else:
             fig.add_trace(go.Scatter(**kwargs))
-    for s in series:
-        live = last_point_trace(s.dates, s.percentile, s.color, theme)
-        if live is not None:
-            fig.add_trace(live)
 
     layout = get_plotly_layout(theme)
     layout["height"] = height

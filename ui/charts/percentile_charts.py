@@ -6,7 +6,6 @@ import plotly.graph_objects as go
 from ui.charts.theme import (
     build_area_scatter,
     get_plotly_layout,
-    last_point_trace,
     padded_x_range,
     time_range,
 )
@@ -50,9 +49,6 @@ def build_percentile_chart(
             hovertemplate="Percentile  <b>%{y:.2f}%</b><extra></extra>",
         )
     )
-    live = last_point_trace(metrics_df["date"], metrics_df[percentile_col], line_color, theme)
-    if live is not None:
-        fig.add_trace(live)
 
     layout = get_plotly_layout(theme)
     layout["height"] = 210
