@@ -1,12 +1,12 @@
-"""Pack every dataframe behind the Regimizer dashboard into one in-memory ZIP of CSV files.
+"""Pack the dataframes behind the selected Regimizer metrics into one in-memory ZIP of CSV files.
 
-One CSV per dataframe, nothing is dropped or recomputed:
+The archive holds the raw price data plus one CSV per metric that is selected in the chart, and nothing else:
 
     GLD_30d_2004-11-18_to_2026-12-03.zip
-    |-- GLD_30d_ohlcv_raw.csv               raw Tiingo EOD data           (ohlc_df)
-    |-- GLD_30d_return_percentile.csv       rolling return + percentile   (ret_df)
-    |-- GLD_30d_volatility_percentile.csv   rolling volatility + pctile   (vol_df)
-    `-- GLD_30d_volume_percentile.csv       rolling volume + percentile   (volm_df)
+    |-- GLD_30d_ohlcv_raw.csv               raw Tiingo EOD data           (always, ohlc_df)
+    |-- GLD_30d_return_percentile.csv       rolling return + percentile   (only if selected, ret_df)
+    |-- GLD_30d_volatility_percentile.csv   rolling volatility + pctile   (only if selected, vol_df)
+    `-- GLD_30d_volume_percentile.csv       rolling volume + percentile   (only if selected, volm_df)
 
 Metrics beyond those three get one more CSV each (``GLD_30d_sharpe.csv``). A market-relative metric names its
 benchmark (``GLD_30d_beta_vs_SPY.csv``) and, when one is selected, the benchmark's own prices are added
@@ -148,19 +148,21 @@ def build_analysis_zip(
     ticker: str,
     window: int,
     ohlcv: pd.DataFrame,
-    returns: pd.DataFrame,
-    volatility: pd.DataFrame,
-    volume: pd.DataFrame,
+    returns: pd.DataFrame | None = None,
+    volatility: pd.DataFrame | None = None,
+    volume: pd.DataFrame | None = None,
     extra_metrics: Mapping[str, pd.DataFrame] | None = None,
     benchmark: str | None = None,
     benchmark_metrics: Collection[str] = (),
     benchmark_ohlcv: pd.DataFrame | None = None,
     generated_at: datetime | None = None,
 ) -> bytes:
-    """Return the bytes of a ZIP holding one CSV per dashboard dataframe.
+    """Return the bytes of a ZIP holding the raw prices and one CSV per selected metric.
 
-    The four original files are always first and unchanged. `extra_metrics` ({metric_id: frame})
-    adds one more CSV per metric, named ``<TICKER>_<window>d_<metric_id>.csv``, after them.
+    `ohlcv` is always written first. `returns`, `volatility` and `volume` are written (in that order, with
+    their usual names) only when a frame is given; ``None`` leaves the file out, so the archive never carries
+    a metric that is not selected. `extra_metrics` ({metric_id: frame}) adds one more CSV per metric, named
+    ``<TICKER>_<window>d_<metric_id>.csv``, after them.
 
     `benchmark_metrics` lists the ids in `extra_metrics` that are measured against `benchmark`; their files
     name it. `benchmark_ohlcv`, when given, is written as one more CSV after the metric files.
@@ -168,12 +170,14 @@ def build_analysis_zip(
     `generated_at` stamps the archive entries (defaults to now); pass a fixed value for
     byte-for-byte reproducible output.
     """
-    frames = {
-        "ohlcv": _require_frame("OHLCV", ohlcv),
-        "returns": _require_frame("return percentile", returns),
-        "volatility": _require_frame("volatility percentile", volatility),
-        "volume": _require_frame("volume percentile", volume),
-    }
+    frames = {"ohlcv": _require_frame("OHLCV", ohlcv)}
+    for key, label, frame in (
+        ("returns", "return percentile", returns),
+        ("volatility", "volatility percentile", volatility),
+        ("volume", "volume percentile", volume),
+    ):
+        if frame is not None:  # not selected -> not in the archive
+            frames[key] = _require_frame(label, frame)
     names = csv_filenames(ticker, window)
     extras = extra_metrics or {}
     against = set(benchmark_metrics)
@@ -205,6 +209,8 @@ def build_analysis_zip(
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as archive:
         for key in FRAME_KEYS:
+            if key not in frames:
+                continue
             info = zipfile.ZipInfo(names[key], date_time=stamp)
             info.compress_type = zipfile.ZIP_DEFLATED
             info.external_attr = 0o644 << 16  # regular file, rw-r--r-- when unzipped on Unix/macOS

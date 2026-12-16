@@ -39,7 +39,7 @@ from ui.formatting import format_value
 from ui.labels import display_name, kpi_label, kpi_sub
 from ui.styles import inject_theme_css, theme_tokens
 
-# The three metrics the ZIP has always contained; they keep their files and names.
+# The three metrics with dedicated ZIP file names; each is written only when it is selected.
 ORIGINAL_ZIP_METRICS = {
     "returns": "rolling_return",
     "volatility": "close_to_close_vol",
@@ -316,15 +316,21 @@ def _kpi_for(spec: MetricSpec, result: MetricResult, window: int, last_date: pd.
 
 
 def _build_zip_bytes(q: dict, ohlc_df: pd.DataFrame, selected: list[str]) -> bytes:
-    """The ZIP: the three original files, plus one file per selected metric beyond those three.
+    """The ZIP: the raw prices plus one file per selected metric, and nothing for metrics that are not selected.
 
-    A blank metric still gets its file (all values empty). When a market-relative metric is selected the
-    benchmark's own OHLCV is included too.
+    The three original metrics (rolling return, volatility, volume) keep their file names but are only
+    included when selected. A blank metric still gets its file (all values empty). When a market-relative
+    metric is selected the benchmark's own OHLCV is included too.
     """
     benchmark = state.normalize_benchmark(q.get("benchmark")) or ""
-    frames = {key: _result_for(q, ohlc_df, metric_id).frame for key, metric_id in ORIGINAL_ZIP_METRICS.items()}
+    chosen = list(dict.fromkeys(selected))  # selection order, no duplicates
+    original_frames = {
+        key: _result_for(q, ohlc_df, metric_id).frame
+        for key, metric_id in ORIGINAL_ZIP_METRICS.items()
+        if metric_id in chosen
+    }
     original_ids = set(ORIGINAL_ZIP_METRICS.values())
-    extra_ids = [m for m in selected if m not in original_ids]
+    extra_ids = [m for m in chosen if m not in original_ids]
     extra = {m: _result_for(q, ohlc_df, m).frame for m in extra_ids}
     against_benchmark = [m for m in extra_ids if get_metric(m).needs_benchmark] if benchmark else []
     benchmark_ohlcv = None
@@ -337,9 +343,9 @@ def _build_zip_bytes(q: dict, ohlc_df: pd.DataFrame, selected: list[str]) -> byt
         ticker=q["ticker"],
         window=q["window"],
         ohlcv=ohlc_df,
-        returns=frames["returns"],
-        volatility=frames["volatility"],
-        volume=frames["volume"],
+        returns=original_frames.get("returns"),
+        volatility=original_frames.get("volatility"),
+        volume=original_frames.get("volume"),
         extra_metrics=extra,
         benchmark=benchmark or None,
         benchmark_metrics=against_benchmark,
