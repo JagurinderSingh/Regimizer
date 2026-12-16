@@ -53,6 +53,15 @@ def format_value(value: Any, value_format: str) -> str:
     return f"{number:,.2f}"
 
 
+def format_raw_value(value: Any, value_format: str) -> str:
+    """Raw metric value as shown in the header pills: ``format_value`` without any percent sign.
+
+    Only the percentile carries a ``%`` in the pills, so a ``pct`` metric reads '21.05', not '21.05%'.
+    (Cards elsewhere keep using ``format_value``, which still adds the sign.)
+    """
+    return format_value(value, value_format).removesuffix("%")
+
+
 def format_percentile(value: Any) -> str:
     """'74.2' style percentile (one decimal), or an em dash."""
     number = _finite(value)

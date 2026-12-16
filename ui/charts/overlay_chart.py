@@ -18,7 +18,7 @@ from ui.charts.theme import (
     padded_x_range,
     time_range,
 )
-from ui.formatting import BLANK, format_value
+from ui.formatting import BLANK, format_raw_value
 
 LINE_WIDTH = 1.75
 
@@ -37,7 +37,7 @@ class OverlaySeries:
 
 
 def _raw_labels(raw: pd.Series, value_format: str) -> list[str]:
-    return [format_value(v, value_format) if pd.notna(v) else BLANK for v in raw]
+    return [format_raw_value(v, value_format) if pd.notna(v) else BLANK for v in raw]
 
 
 def build_overlay_chart(

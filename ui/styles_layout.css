@@ -149,7 +149,8 @@
 .rg-live-slot { white-space: nowrap; }
 .rg-live-sep { opacity: 0.55; }
 .rg-live-metric .rg-dot { flex: none; }
-.rg-live-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; margin-right: 2px; }
+.rg-live-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.rg-live-colon { flex: none; opacity: 0.8; }
 .rg-live-metric .rg-live-slot, .rg-live-metric .rg-live-sep { flex: none; }
 /* the date pill is only there while a chart is hovered (the ghost row reserves its room) */
 .rg-live-row .rg-live-date:not(.is-on) { display: none; }

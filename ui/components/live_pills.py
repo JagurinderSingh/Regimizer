@@ -7,7 +7,7 @@ restores it on leave, so the markup here is the contract between the two:
   .rg-live            row of pills for one card (``rg-live-price`` / ``rg-live-overlay``)
   .rg-live-growth     CAGR / Total Return pill          (price card)
   .rg-live-range      first -> last price pill          (price card)
-  .rg-live-metric     one pill per metric, in line order (overlay card)
+  .rg-live-metric     one pill per metric, in line order (overlay card): dot, name, colon, percentile, '·', raw
     .rg-live-pct      percentile slot, .rg-live-raw raw-value slot
   .rg-live-date       grey date pill, first in the row, hidden at rest (both cards)
   .rg-live-slot       a text slot; .rg-live-v is the live text inside it
@@ -72,13 +72,14 @@ def price_pills_html(growth: PriceGrowth) -> str:
 
 
 def metric_pill(name: str, color: str, percentile: float | None, raw_label: str | None) -> str:
-    """One metric: colour dot, name, percentile in percent, raw value (latest valid point at rest)."""
+    """One metric: colour dot, name, ':' separator, percentile in percent, '·', raw value (latest valid point at rest)."""
     pct = BLANK if percentile is None else format_percentile(percentile) + "%"
     safe_name = html.escape(name)
     return (
         f'<span class="rg-chip rg-live-metric" style="--chip:{html.escape(color)}">'
         '<span class="rg-dot"></span>'
         f'<span class="rg-live-name" title="{html.escape(name, quote=True)}">{safe_name}</span>'
+        '<span class="rg-live-colon" aria-hidden="true">:</span>'
         f'{slot(pct, "rg-live-pct")}'
         '<span class="rg-live-sep" aria-hidden="true">·</span>'
         f'{slot(raw_label or BLANK, "rg-live-raw")}'

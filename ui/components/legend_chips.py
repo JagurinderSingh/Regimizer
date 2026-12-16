@@ -7,7 +7,7 @@ from dataclasses import dataclass
 import pandas as pd
 
 from ui.components.live_pills import date_pill, metric_pill
-from ui.formatting import format_value
+from ui.formatting import format_raw_value
 
 
 @dataclass(frozen=True)
@@ -31,6 +31,6 @@ def legend_chips_html(entries: list[LegendEntry]) -> str:
 
 
 def latest_raw_label(frame: pd.DataFrame, pct_col: str, raw_col: str, value_format: str) -> str | None:
-    """The raw value on the same row as the latest valid percentile, formatted for its pill (None if no valid percentile)."""
+    """The raw value on the same row as the latest valid percentile, formatted for its pill, without a percent sign (None if no valid percentile)."""
     valid = frame.loc[frame[pct_col].notna(), raw_col]
-    return None if valid.empty else format_value(valid.iloc[-1], value_format)
+    return None if valid.empty else format_raw_value(valid.iloc[-1], value_format)
