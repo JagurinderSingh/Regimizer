@@ -6,10 +6,14 @@ from pathlib import Path
 
 import streamlit as st
 
-from ui.charts.crosshair_sync import CROSSHAIR_SYNC_HTML
+from ui.charts.brand_runtime import BRAND_RUNTIME_SOURCE
+from ui.charts.crosshair_sync import CROSSHAIR_SYNC_JS
 from ui.tokens import _FONT_IMPORT, THEME_TOKENS
 
 _UI_DIR = Path(__file__).resolve().parent
+
+# st.html executes only one <script> per call, so both singleton scripts share one tag.
+SCRIPTS_HTML = "<script>" + CROSSHAIR_SYNC_JS + "\n;\n" + BRAND_RUNTIME_SOURCE + "</script>"
 
 
 def read_css(name: str) -> str:
@@ -32,7 +36,7 @@ def build_css(theme: str) -> str:
 def inject_theme_css(theme: str) -> None:
     """Inject Aurora CSS tokens and widget overrides for dark or light mode.
 
-    The crosshair-sync <script> rides along in this existing (zero-height) element so no extra
+    The crosshair-sync and brand-runtime scripts (one <script> tag) ride along in this existing (zero-height) element so no extra
     element / layout gap is added. It is a singleton, so re-injection is harmless.
     """
-    st.html(build_css(theme) + CROSSHAIR_SYNC_HTML, unsafe_allow_javascript=True)
+    st.html(build_css(theme) + SCRIPTS_HTML, unsafe_allow_javascript=True)
