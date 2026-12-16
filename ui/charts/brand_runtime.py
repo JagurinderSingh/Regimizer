@@ -3,8 +3,9 @@
 Why JavaScript: app.py (which owns ``st.set_page_config``) is not part of this package, and
 Streamlit offers no Python hook for the favicon after that call, so the favicon is set here.
 
-* Favicon: replaces every ``<link rel="icon">`` with the Regimizer logo (the white wave on the
-  violet -> magenta rounded square used by ``.rg-logo``), as an inline SVG data URI.
+* Favicons: replaces every ``<link rel="icon">`` with the Regimizer set from ``ui/static/`` (SVG,
+  96px PNG, ICO, Apple touch icon, web app manifest). The files are inlined as data URIs, so no
+  static-file serving or ``app.py`` change is needed.
 * Logo button: ``.rg-logo`` gets button semantics (role, tabindex, label). Hover / keyboard focus
   adds a soft glow from its border (CSS in styles_layout.css). Click, Enter or Space does a full page
   reload of the app's own address (same origin + path; query string and hash dropped).
@@ -29,26 +30,23 @@ BRAND_RUNTIME_JS = r"""
   if (window.__rgBrandRuntime) { return; }
   window.__rgBrandRuntime = true;
 
-  var FAVICON = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(__FAVICON_SVG__);
+  var ICONS = __ICON_LINKS__;
 
   function setFavicon() {
     try {
       var head = document.head || document.getElementsByTagName('head')[0];
       if (!head) { return; }
-      var links = head.querySelectorAll('link[rel~="icon"], link[rel="shortcut icon"]');
-      var mine = null;
+      var links = head.querySelectorAll('link[rel~="icon"], link[rel="apple-touch-icon"], link[rel="manifest"]');
       for (var i = 0; i < links.length; i++) {
-        if (links[i].getAttribute('data-rg-favicon') === '1') { mine = links[i]; continue; }
-        links[i].parentNode.removeChild(links[i]);
+        if (links[i].getAttribute('data-rg-favicon') !== '1') { links[i].parentNode.removeChild(links[i]); }
       }
-      if (!mine) {
-        mine = document.createElement('link');
-        mine.setAttribute('data-rg-favicon', '1');
-        mine.rel = 'icon';
-        mine.type = 'image/svg+xml';
-        head.appendChild(mine);
-      }
-      if (mine.getAttribute('href') !== FAVICON) { mine.setAttribute('href', FAVICON); }
+      if (head.querySelector('link[data-rg-favicon]')) { return; }
+      ICONS.forEach(function (attrs) {
+        var link = document.createElement('link');
+        Object.keys(attrs).forEach(function (k) { link.setAttribute(k, attrs[k]); });
+        link.setAttribute('data-rg-favicon', '1');
+        head.appendChild(link);
+      });
     } catch (e) { /* the favicon is cosmetic: never break the app */ }
   }
   setFavicon();
@@ -106,12 +104,37 @@ BRAND_RUNTIME_JS = r"""
 })();
 """
 
+import base64 as _base64
 import json as _json
+from pathlib import Path as _Path
+
+_STATIC_DIR = _Path(__file__).resolve().parent.parent / "static"
+
+
+def _data_uri(name: str, mime: str) -> str:
+    return f"data:{mime};base64," + _base64.b64encode((_STATIC_DIR / name).read_bytes()).decode("ascii")
+
+
+def _manifest_uri() -> str:
+    manifest = _json.loads((_STATIC_DIR / "site.webmanifest").read_text(encoding="utf-8"))
+    for icon in manifest["icons"]:
+        icon["src"] = _data_uri(icon["src"], icon["type"])
+    raw = _json.dumps(manifest).encode("utf-8")
+    return "data:application/manifest+json;base64," + _base64.b64encode(raw).decode("ascii")
+
+
+def _icon_links() -> list[dict[str, str]]:
+    # Browsers pick the best match; the SVG goes last so those that support it prefer it.
+    return [
+        {"rel": "icon", "type": "image/x-icon", "sizes": "48x48", "href": _data_uri("favicon.ico", "image/x-icon")},
+        {"rel": "icon", "type": "image/png", "sizes": "96x96", "href": _data_uri("favicon-96x96.png", "image/png")},
+        {"rel": "icon", "type": "image/svg+xml", "sizes": "any", "href": _data_uri("favicon.svg", "image/svg+xml")},
+        {"rel": "apple-touch-icon", "sizes": "180x180", "href": _data_uri("apple-touch-icon.png", "image/png")},
+        {"rel": "manifest", "href": _manifest_uri()},
+    ]
+
 
 # Ready-to-inject source (no <script> tag): st.html runs only ONE <script> per call, so ui/styles.py
 # concatenates this after the crosshair script inside a single tag.
-# "<" / ">" are written as \u003c / \u003e so no tag-like text sits inside the <script> (HTML sanitisers
-# and parsers can mangle it); the JS string value is identical.
-_SVG_LITERAL = _json.dumps(FAVICON_SVG).replace("<", "\\u003c").replace(">", "\\u003e")
-BRAND_RUNTIME_SOURCE = BRAND_RUNTIME_JS.replace("__FAVICON_SVG__", _SVG_LITERAL)
+BRAND_RUNTIME_SOURCE = BRAND_RUNTIME_JS.replace("__ICON_LINKS__", _json.dumps(_icon_links()))
 BRAND_RUNTIME_HTML = "<script>" + BRAND_RUNTIME_SOURCE + "</script>"
