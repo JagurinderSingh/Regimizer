@@ -135,24 +135,30 @@
 
 /* ---------- overlay card, legend chips, empty states ---------- */
 /* ---------- live header pills (follow the pointer; see ui/components/live_pills.py) ----------
-   Every pill keeps one width while its text changes: each .rg-live-slot stacks the live text and
-   invisible .rg-live-sz sizers (the widest text it can show) in one grid cell, so hovering never
-   makes the row reflow, wrap or resize the chart. The row hugs the right edge, also when it wraps. */
-.rg-live { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; margin-left: auto; max-width: 100%; min-width: 0; }
-.rg-live-price { gap: 12px; }
+   Every pill hugs its current text: it grows and shrinks as the hovered values change. To keep the
+   header itself from reflowing (wrapping, or resizing the chart below), .rg-live stacks two rows in one
+   grid cell: the visible .rg-live-row, and an invisible .rg-live-ghost copy whose slots hold the widest
+   text they can ever show. The cell is as big as the ghost, so the header never changes size; the
+   visible row is flush right inside it. */
+.rg-live { display: grid; margin-left: auto; max-width: 100%; min-width: 0; }
+.rg-live > * { grid-area: 1 / 1; min-width: 0; }
+.rg-live-row, .rg-live-ghost { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+.rg-live-row { align-self: start; }
+.rg-live-price .rg-live-row, .rg-live-price .rg-live-ghost { gap: 12px; }
 .rg-live .rg-chip { white-space: nowrap; max-width: 100%; min-width: 0; }
-.rg-live-slot { display: inline-grid; justify-items: center; white-space: nowrap; }
-.rg-live-slot > * { grid-area: 1 / 1; }
-.rg-live-pct { justify-items: end; }   /* percent right-aligned, raw value hugs the dot before it */
-.rg-live-raw { justify-items: start; }
-.rg-live-sz { visibility: hidden; pointer-events: none; user-select: none; }
+.rg-live-slot { white-space: nowrap; }
 .rg-live-sep { opacity: 0.55; }
 .rg-live-metric .rg-dot { flex: none; }
 .rg-live-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; margin-right: 2px; }
 .rg-live-metric .rg-live-slot, .rg-live-metric .rg-live-sep { flex: none; }
-/* the date pill is invisible (but keeps its space, so nothing shifts) until a chart is hovered */
-.rg-live-date { visibility: hidden; flex: none; }
-.rg-live-date.is-on { visibility: visible; }
+/* the date pill is only there while a chart is hovered (the ghost row reserves its room) */
+.rg-live-row .rg-live-date:not(.is-on) { display: none; }
+/* ghost row: never seen, never hit; each slot stacks its widest candidate texts in one grid cell */
+.rg-live-ghost { visibility: hidden; pointer-events: none; user-select: none; }
+.rg-live-ghost .rg-live-slot { display: inline-grid; justify-items: center; }
+.rg-live-ghost .rg-live-slot > * { grid-area: 1 / 1; }
+.rg-live-ghost .rg-live-pct { justify-items: end; }
+.rg-live-ghost .rg-live-raw { justify-items: start; }
 .st-key-card_overlay .rg-card-head, .st-key-card_price .rg-card-head { flex-wrap: wrap; }
 .rg-overlay-empty { height: 100%; box-sizing: border-box; display: grid; place-items: center; padding: 0 20px; text-align: center; font-size: 13.5px; color: var(--text-muted); }
 .rg-kpi-empty .rg-kpi-value, .rg-kpi-empty .rg-kpi-label { color: var(--text-muted); }

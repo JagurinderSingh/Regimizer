@@ -23,8 +23,10 @@ cover the chart); the pills in each card header show them instead (markup: ui/co
 On the price card the growth pill shows CAGR (or Total Return when the span is under 365.25 days) from
 the hovered point to the last price, the range pill shows hovered price -> last price. On the overlay
 card each metric pill shows percentile % and raw value at the hovered date. A grey date pill appears
-while a chart is hovered. When no chart is hovered every pill returns to its resting text (the latest
-values, rendered by Python) and the date pill is hidden. The CAGR maths and number formats here are
+while a chart is hovered. Every pill is exactly as wide as its current text (it grows and shrinks as the
+values change); an invisible ghost copy of the row keeps the header's own size constant. When no chart
+is hovered every pill returns to its resting text (the latest values, rendered by Python) and the date
+pill is hidden. The CAGR maths and number formats here are
 exact ports of core/kpi.py (checked against it in tests), so the live pills and the resting pills
 always agree. Plotly's own hover tooltip is hidden; hover events still fire for touch input.
 
@@ -432,91 +434,83 @@ CROSSHAIR_SYNC_JS = r"""
     var card = gd.closest ? gd.closest('[class*="st-key-card_"]') : null;
     return card ? card.querySelector('.rg-live') : null;
   }
-
-  // Natural width of the growth pill in each label's mode, measured on a hidden copy. "Total Return: ..."
-  // is wider than "CAGR: ...", so without compensation the whole row would be wider in one mode and could
-  // wrap onto a second line (resizing the chart) exactly when the pointer crosses the one-year mark.
-  function growthModeWidths(growth, line) {
-    var sizers = growthSizers(line), out = {};
-    ['CAGR', 'Total Return'].forEach(function (label) {
-      if (!sizers[label].length) { return; }               // this label never occurs for this series
-      var clone = growth.cloneNode(true);
-      clone.style.cssText += ';position:absolute;visibility:hidden;left:0;top:0;margin:0;';
-      growth.parentNode.appendChild(clone);
-      var v = clone.querySelector('.rg-live-v'), slotEl = clone.querySelector('.rg-live-slot');
-      if (v) { v.textContent = ''; }
-      setSizers(slotEl, sizers[label]);
-      out[label] = clone.getBoundingClientRect().width;
-      clone.remove();
-    });
-    return out;
-  }
-
-  // Invisible left margin on the date pill = how much narrower the current mode is than the widest one.
-  // The pills stay flush right and snug; the row's total width (so its wrapping) never changes.
-  function balanceRow(root, label) {
-    var date = root.querySelector('.rg-live-date'), w = root.__rgGw;
-    if (!date || !w || w[label] === undefined) { if (date) { date.style.marginLeft = ''; } return; }
-    var widest = Math.max.apply(null, Object.keys(w).map(function (k) { return w[k]; }));
-    var slack = Math.max(0, widest - w[label]);
-    var css = slack > 0.5 ? slack.toFixed(2) + 'px' : '';
-    if (date.style.marginLeft !== css) { date.style.marginLeft = css; }
-  }
+  // The visible pills and their invisible ghost copy are siblings inside .rg-live; every query for a
+  // pill goes through the visible row so the ghost is never touched.
+  function rowOf(root) { return root.querySelector(':scope > .rg-live-row'); }
+  function ghostOf(root) { return root.querySelector(':scope > .rg-live-ghost'); }
 
   function dateSizers() { return MONTHS.map(function (m) { return m + ' 30, 2026'; }); }
 
-  // Remember each pill's resting text (rendered by Python) and reserve every slot's widest text.
-  // Redone only when the chart's data or the pills' markup is replaced.
-  function preparePills(root, s) {
-    if (root.__rgPrep === s) { return; }
-    var vs = root.querySelectorAll('.rg-live-v');
-    for (var i = 0; i < vs.length; i++) { if (vs[i].__rgDef === undefined) { vs[i].__rgDef = vs[i].textContent; } }
-    var growth = root.querySelector('.rg-live-growth');
-    if (growth && growth.__rgChip === undefined) { growth.__rgChip = growth.style.getPropertyValue('--chip'); }
-    setSizers(slotIn(root.querySelector('.rg-live-date')), dateSizers());
+  // Pills hug their text, so on their own they would change the header's size as the text changes.
+  // The ghost is an invisible copy of the row in which every slot holds its widest possible text
+  // (the resting text, plus the sizers below). It shares a grid cell with the visible row, so the
+  // header always has the size of the widest state and never wraps or resizes the chart differently.
+  function buildGhost(root, row, s) {
+    var old = ghostOf(root);
+    if (old) { old.remove(); }
+    var ghost = row.cloneNode(true);
+    ghost.className = 'rg-live-ghost';
+    ghost.setAttribute('aria-hidden', 'true');
+    var real = row.querySelectorAll('.rg-live-v'), copy = ghost.querySelectorAll('.rg-live-v');
+    for (var i = 0; i < copy.length; i++) {            // resting text, never a hovered one
+      copy[i].textContent = real[i] && real[i].__rgDef !== undefined ? real[i].__rgDef : '';
+    }
+    var cls = ghost.querySelectorAll('.is-on');
+    for (var c = 0; c < cls.length; c++) { cls[c].classList.remove('is-on'); }
+    ghost.removeAttribute('id');
+    setSizers(slotIn(ghost.querySelector('.rg-live-date')), dateSizers());
     if (root.classList.contains('rg-live-price') && s.lines[0]) {
-      setSizers(slotIn(root.querySelector('.rg-live-range')), rangeSizers(s.lines[0]));
-      var gp = root.querySelector('.rg-live-growth');
-      root.__rgGw = gp ? growthModeWidths(gp, s.lines[0]) : null;
+      var gs = growthSizers(s.lines[0]);
+      setSizers(slotIn(ghost.querySelector('.rg-live-growth')), gs['CAGR'].concat(gs['Total Return']));
+      setSizers(slotIn(ghost.querySelector('.rg-live-range')), rangeSizers(s.lines[0]));
     }
     if (root.classList.contains('rg-live-overlay')) {
-      var pills = root.querySelectorAll('.rg-live-metric');
+      var pills = ghost.querySelectorAll('.rg-live-metric');
       for (var p = 0; p < pills.length && p < s.lines.length; p++) {
         setSizers(slotIn(pills[p], '.rg-live-pct'), ['100.0%']);
         setSizers(slotIn(pills[p], '.rg-live-raw'), rawSizers(s.lines[p]));
       }
     }
-    root.__rgPrep = s;
-    restorePills(root, s);
+    root.appendChild(ghost);
   }
 
-  // Resting state: latest values, date pill hidden.
+  // Remember each pill's resting text (rendered by Python) and build the ghost row.
+  // Redone only when the chart's data or the pills' markup is replaced.
+  function preparePills(root, s) {
+    var row = rowOf(root);
+    if (!row) { return false; }
+    if (root.__rgPrep === s && ghostOf(root)) { return true; }
+    var vs = row.querySelectorAll('.rg-live-v');
+    for (var i = 0; i < vs.length; i++) { if (vs[i].__rgDef === undefined) { vs[i].__rgDef = vs[i].textContent; } }
+    var growth = row.querySelector('.rg-live-growth');
+    if (growth && growth.__rgChip === undefined) { growth.__rgChip = growth.style.getPropertyValue('--chip'); }
+    buildGhost(root, row, s);
+    root.__rgPrep = s;
+    restorePills(root, s);
+    return true;
+  }
+
+  // Resting state: latest values, date pill gone.
   function restorePills(root, s) {
-    var vs = root.querySelectorAll('.rg-live-v');
+    var row = rowOf(root);
+    if (!row) { return; }
+    var vs = row.querySelectorAll('.rg-live-v');
     for (var i = 0; i < vs.length; i++) {
       if (vs[i].__rgDef !== undefined && vs[i].textContent !== vs[i].__rgDef) { vs[i].textContent = vs[i].__rgDef; }
     }
-    var growth = root.querySelector('.rg-live-growth');
-    if (growth) {
-      if (growth.__rgChip !== undefined) { growth.style.setProperty('--chip', growth.__rgChip); }
-      var v = growth.querySelector('.rg-live-v');
-      if (v && s.lines[0]) {      // keep the width for the label the resting text uses
-        var label = (v.__rgDef || '').indexOf('Total Return') === 0 ? 'Total Return' : 'CAGR';
-        setSizers(slotIn(growth), growthSizers(s.lines[0])[label]);
-        balanceRow(root, label);
-      }
-    }
-    var date = root.querySelector('.rg-live-date');
+    var growth = row.querySelector('.rg-live-growth');
+    if (growth && growth.__rgChip !== undefined) { growth.style.setProperty('--chip', growth.__rgChip); }
+    var date = row.querySelector('.rg-live-date');
     if (date) { date.classList.remove('is-on'); date.setAttribute('aria-hidden', 'true'); }
   }
 
   function updatePills(gd, key) {
     var root = pillRoot(gd), s = root ? seriesOf(gd) : null;
-    if (!root || !s) { return; }
-    preparePills(root, s);
+    if (!root || !s || !preparePills(root, s)) { return; }
     if (key === null) { restorePills(root, s); return; }
+    var row = rowOf(root);
 
-    var date = root.querySelector('.rg-live-date');
+    var date = row.querySelector('.rg-live-date');
     if (date) {
       setText(date, dateLabel(key));
       date.classList.add('is-on'); date.removeAttribute('aria-hidden');
@@ -524,16 +518,14 @@ CROSSHAIR_SYNC_JS = r"""
     if (root.classList.contains('rg-live-price')) {
       var line = s.lines[0], g = line ? priceGrowthAt(line, key) : null;
       if (!g) { return; }
-      var growth = root.querySelector('.rg-live-growth');
+      var growth = row.querySelector('.rg-live-growth');
       if (growth) {
         setText(growth, g.text);
         growth.style.setProperty('--chip', GROWTH_COLORS[g.tone]);
-        setSizers(slotIn(growth), growthSizers(line)[g.label]);
-        balanceRow(root, g.label);
       }
-      setText(root.querySelector('.rg-live-range'), formatPrice(g.start) + ' - ' + formatPrice(g.end));
+      setText(row.querySelector('.rg-live-range'), formatPrice(g.start) + ' - ' + formatPrice(g.end));
     } else {
-      var pills = root.querySelectorAll('.rg-live-metric');
+      var pills = row.querySelectorAll('.rg-live-metric');
       for (var i = 0; i < pills.length && i < s.lines.length; i++) {
         var ln = s.lines[i], pv = ln.map.get(key), rv = ln.raw.get(key);
         setText(slotIn(pills[i], '.rg-live-pct'), pv === undefined ? BLANK : fixedPy(pv, 1) + '%');
@@ -656,7 +648,7 @@ CROSSHAIR_SYNC_JS = r"""
   if (document.fonts && document.fonts.ready) {            // pill widths depend on the loaded font
     document.fonts.ready.then(function () {
       var roots = document.querySelectorAll('.rg-live');
-      for (var i = 0; i < roots.length; i++) { roots[i].__rgPrep = null; roots[i].__rgGw = null; }
+      for (var i = 0; i < roots.length; i++) { roots[i].__rgPrep = null; }
       scan(); schedule();
     });
   }

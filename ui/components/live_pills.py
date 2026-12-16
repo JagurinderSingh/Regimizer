@@ -12,8 +12,12 @@ restores it on leave, so the markup here is the contract between the two:
   .rg-live-date       grey date pill, first in the row, hidden at rest (both cards)
   .rg-live-slot       a text slot; .rg-live-v is the live text inside it
 
-The script adds invisible ``.rg-live-sz`` sizer spans to each slot (the widest text the slot can
-ever show), so a pill keeps one width while its text changes and nothing around it moves.
+  .rg-live-row        the visible pills (every pill hugs its current text and resizes as the text changes)
+
+The row is wrapped by ``.rg-live``, which the script also fills with an invisible *ghost* copy of the
+row (``.rg-live-ghost``) where each slot holds its widest possible text. The ghost is never seen; it only
+keeps the header's total width and height constant, so pills may grow and shrink freely without the row
+wrapping or the chart below being resized.
 """
 
 from __future__ import annotations
@@ -25,8 +29,6 @@ from ui.formatting import BLANK, format_percentile
 
 GROWTH_CHIP_COLORS = {"up": "var(--success)", "down": "var(--danger)", "flat": "var(--text-secondary)"}
 DATE_CHIP_COLOR = "var(--text-muted)"
-# Reserves the date pill's width before the script has measured every month (a wide month + 2-digit day).
-DATE_PLACEHOLDER = "May 30, 2026"
 
 
 def slot(text: str, css_class: str = "") -> str:
@@ -36,12 +38,11 @@ def slot(text: str, css_class: str = "") -> str:
 
 
 def date_pill() -> str:
-    """Grey date pill; hidden until a chart is hovered. It is the first pill and keeps its space, so the
-    other pills sit exactly where they would without it and never move when it appears."""
+    """Grey date pill; not shown until a chart is hovered. It is the first (left-most) pill and the row is
+    flush right, so when it appears the other pills stay where they are."""
     return (
         f'<span class="rg-chip rg-live-date" style="--chip:{DATE_CHIP_COLOR}" aria-hidden="true">'
-        f'<span class="rg-live-slot"><span class="rg-live-v"></span>'
-        f'<span class="rg-live-sz" aria-hidden="true">{DATE_PLACEHOLDER}</span></span></span>'
+        '<span class="rg-live-slot"><span class="rg-live-v"></span></span></span>'
     )
 
 
@@ -62,11 +63,11 @@ def price_pills_html(growth: PriceGrowth) -> str:
     if price_range is None:
         return ""
     return (
-        '<div class="rg-live rg-live-price">'
+        '<div class="rg-live rg-live-price"><div class="rg-live-row">'
         + date_pill()
         + growth_pill(growth)
         + range_pill(price_range)
-        + "</div>"
+        + "</div></div>"
     )
 
 

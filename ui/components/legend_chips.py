@@ -19,7 +19,7 @@ class LegendEntry:
 
 
 def legend_chips_html(entries: list[LegendEntry]) -> str:
-    """Right-aligned row: the (hidden until hover) date pill, then a pill per visible metric.
+    """Right-aligned row: the (not shown until hover) date pill, then a pill per visible metric.
 
     At rest every pill shows the metric's latest percentile and raw value; while a chart is hovered
     the script swaps in the values for the hovered date.
@@ -27,7 +27,7 @@ def legend_chips_html(entries: list[LegendEntry]) -> str:
     if not entries:
         return ""
     pills = "".join(metric_pill(e.name, e.color, e.latest_percentile, e.latest_raw) for e in entries)
-    return f'<div class="rg-live rg-live-overlay rg-legend-chips">{date_pill()}{pills}</div>'
+    return f'<div class="rg-live rg-live-overlay rg-legend-chips"><div class="rg-live-row">{date_pill()}{pills}</div></div>'
 
 
 def latest_raw_label(frame: pd.DataFrame, pct_col: str, raw_col: str, value_format: str) -> str | None:
