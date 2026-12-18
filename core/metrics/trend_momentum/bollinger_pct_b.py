@@ -27,7 +27,6 @@ SPEC = MetricSpec(
     min_window=2,
     required_columns=("adjClose",),
     direction="neutral",
-    color="#0EA5A4",
     value_format="ratio",
     anchor=0.5,
     aliases=("percent b", "%b", "band position", "bollinger position"),

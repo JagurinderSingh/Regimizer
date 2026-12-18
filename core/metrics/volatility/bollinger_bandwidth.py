@@ -23,7 +23,6 @@ SPEC = MetricSpec(
     min_window=2,
     required_columns=("adjClose",),
     direction="risk",
-    color="#FACC15",
     value_format="pct",
     aliases=("bollinger", "band width", "bbw"),
 )

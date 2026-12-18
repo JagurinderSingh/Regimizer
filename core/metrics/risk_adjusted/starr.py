@@ -28,7 +28,6 @@ SPEC = MetricSpec(
     min_window=2,
     required_columns=("adjClose",),
     direction="good",
-    color="#6EE7B7",
     value_format="ratio",
     aliases=("starr", "stable tail adjusted return", "return over cvar"),
 )

@@ -30,7 +30,6 @@ SPEC = MetricSpec(
     min_window=1,
     required_columns=("adjClose",),
     direction="risk",
-    color="#EA580C",
     value_format="pct",
     aliases=("downside volatility", "semi deviation"),
 )

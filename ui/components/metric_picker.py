@@ -8,13 +8,14 @@ it off, its card explains why it is blank; search matches name, id and aliases.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Sequence
+from typing import Mapping, Sequence
 
 import streamlit as st
 
 from core.metrics.base import GROUPS, MetricSpec
 from core.metrics.registry import list_metrics
 from ui import state
+from ui.palette import sync_colors
 
 GROUP_LABELS = {
     "return_distribution": "Return distribution",
@@ -121,10 +122,14 @@ def _on_benchmark_toggle(symbol: str) -> None:
         st.session_state[state.ACTIVE_QUERY] = {**query, "benchmark": new}
 
 
-def _dot_css(specs: Sequence[MetricSpec]) -> str:
-    """Per-metric colour variable for the toggle's dot (the only per-metric style)."""
+def _dot_css(colors: Mapping[str, str]) -> str:
+    """Colour variable for the dots of the switched-on metrics only (the only per-metric style).
+
+    A metric that is off has no colour yet: its dot stays neutral until it is switched on and
+    takes the next free slot colour.
+    """
     rules = "".join(
-        f".st-key-{state.toggle_key(s.id)},.st-key-{state.chip_key(s.id)}{{--dot:{s.color};}}" for s in specs
+        f".st-key-{state.toggle_key(m)},.st-key-{state.chip_key(m)}{{--dot:{c};}}" for m, c in colors.items()
     )
     return f"<style>{rules}</style>"
 
@@ -200,7 +205,7 @@ def render_metric_picker(ticker: str | None = None) -> None:
     selected: list[str] = list(st.session_state.get(state.SELECTED, []))
     benchmark: str | None = state.normalize_benchmark(st.session_state.get(state.BENCHMARK))
     all_groups = grouped_specs()
-    st.html(_dot_css([s for items in all_groups.values() for s in items]))
+    st.html(_dot_css(sync_colors(st.session_state, selected)))
 
     query = st.text_input(
         "Search metrics",

@@ -31,7 +31,6 @@ SPEC = MetricSpec(
     min_window=3,
     required_columns=("adjClose",),
     direction="good",
-    color="#0F766E",
     value_format="number",
     anchor=0.0,
     aliases=("trend significance", "regression t stat", "slope t", "trend strength"),

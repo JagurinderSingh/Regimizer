@@ -21,7 +21,6 @@ SPEC = MetricSpec(
     min_window=2,
     required_columns=("adjClose",),
     direction="good",
-    color="#5EEAD4",
     value_format="pct",
     anchor=0.0,
     aliases=("52 week high", "off high", "new highs", "drawdown from high", "proximity to high"),

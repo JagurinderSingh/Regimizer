@@ -25,7 +25,6 @@ SPEC = MetricSpec(
     min_window=1,
     required_columns=("adjClose", "adjVolume"),
     direction="good",
-    color="#65A30D",
     value_format="pct",
     anchor=0.0,
     aliases=("vpt", "volume price trend", "volume weighted return", "volume trend"),

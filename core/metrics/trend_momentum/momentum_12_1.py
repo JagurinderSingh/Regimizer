@@ -23,7 +23,6 @@ SPEC = MetricSpec(
     min_window=LONG,
     required_columns=("adjClose",),
     direction="good",
-    color="#2DD4BF",
     value_format="pct",
     anchor=0.0,
     aliases=("momentum", "12 1 momentum", "jegadeesh titman", "price momentum", "relative strength"),

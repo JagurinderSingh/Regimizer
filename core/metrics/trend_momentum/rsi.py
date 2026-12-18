@@ -28,7 +28,6 @@ SPEC = MetricSpec(
     min_window=2,
     required_columns=("adjClose",),
     direction="neutral",
-    color="#0D9488",
     value_format="number",
     anchor=50.0,
     aliases=("rsi", "relative strength", "overbought", "oversold", "momentum oscillator"),

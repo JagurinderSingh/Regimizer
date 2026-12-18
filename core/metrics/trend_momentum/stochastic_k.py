@@ -27,7 +27,6 @@ SPEC = MetricSpec(
     min_window=1,
     required_columns=("adjOpen", "adjHigh", "adjLow", "adjClose"),
     direction="neutral",
-    color="#14B8A6",
     value_format="number",
     anchor=50.0,
     aliases=("stochastic", "stoch", "%k", "range position"),

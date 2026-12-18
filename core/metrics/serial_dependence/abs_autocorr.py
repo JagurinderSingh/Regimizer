@@ -22,7 +22,6 @@ SPEC = MetricSpec(
     min_window=3,
     required_columns=("adjClose",),
     direction="neutral",
-    color="#C7D2FE",
     value_format="ratio",
     aliases=("volatility persistence", "absolute autocorrelation", "abs return autocorrelation"),
 )

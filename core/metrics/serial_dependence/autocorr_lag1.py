@@ -40,7 +40,6 @@ SPEC = MetricSpec(
     min_window=3,
     required_columns=("adjClose",),
     direction="neutral",
-    color="#6366F1",
     value_format="ratio",
     aliases=("autocorrelation", "serial correlation"),
 )

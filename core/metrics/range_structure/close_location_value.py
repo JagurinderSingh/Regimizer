@@ -22,7 +22,6 @@ SPEC = MetricSpec(
     min_window=1,
     required_columns=("adjOpen", "adjHigh", "adjLow", "adjClose"),
     direction="neutral",
-    color="#FDBA74",
     value_format="ratio",
     anchor=0.0,
     aliases=("clv", "close position", "close in range", "closing strength"),

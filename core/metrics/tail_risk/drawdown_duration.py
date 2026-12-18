@@ -33,7 +33,6 @@ SPEC = MetricSpec(
     min_window=1,
     required_columns=("adjClose",),
     direction="risk",
-    color="#F87171",
     value_format="number",
     aliases=("days since high", "time under water"),
 )

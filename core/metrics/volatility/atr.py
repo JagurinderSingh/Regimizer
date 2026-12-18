@@ -22,7 +22,6 @@ SPEC = MetricSpec(
     min_window=1,
     required_columns=("adjOpen", "adjHigh", "adjLow", "adjClose"),
     direction="risk",
-    color="#D97706",
     value_format="number",
     aliases=("average true range", "true range", "atr"),
     uses_ohlc_range=True,

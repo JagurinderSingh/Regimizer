@@ -29,7 +29,6 @@ SPEC = MetricSpec(
     min_window=3,
     required_columns=("adjClose", "bm_adjClose"),
     direction="good",
-    color="#0891B2",
     value_format="pct",
     needs_benchmark=True,
     aliases=("treynor", "return per beta", "reward to volatility"),

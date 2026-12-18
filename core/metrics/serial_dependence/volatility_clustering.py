@@ -40,7 +40,6 @@ SPEC = MetricSpec(
     min_window=3,
     required_columns=("adjClose",),
     direction="risk",
-    color="#818CF8",
     value_format="ratio",
     aliases=("arch effect", "clustering"),
 )

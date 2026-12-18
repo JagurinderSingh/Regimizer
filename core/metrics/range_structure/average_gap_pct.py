@@ -22,7 +22,6 @@ SPEC = MetricSpec(
     min_window=1,
     required_columns=("adjOpen", "adjHigh", "adjLow", "adjClose"),
     direction="neutral",
-    color="#FDBA74",
     value_format="pct",
     anchor=0.0,
     aliases=("gap", "gap size", "opening gap", "overnight gap"),

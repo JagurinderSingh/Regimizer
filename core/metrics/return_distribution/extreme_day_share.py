@@ -28,7 +28,6 @@ SPEC = MetricSpec(
     min_window=3,
     required_columns=("adjClose",),
     direction="risk",
-    color="#06B6D4",
     value_format="pct",
     aliases=("outlier days", "2 sigma days", "tail days", "extreme days"),
 )

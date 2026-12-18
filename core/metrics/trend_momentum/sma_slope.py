@@ -21,7 +21,6 @@ SPEC = MetricSpec(
     min_window=2,
     required_columns=("adjClose",),
     direction="good",
-    color="#5EEAD4",
     value_format="pct",
     aliases=("ma slope", "trend slope", "average slope", "sma direction"),
     lookback_windows=2,

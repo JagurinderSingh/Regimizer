@@ -27,7 +27,6 @@ SPEC = MetricSpec(
     min_window=1,
     required_columns=("adjClose",),
     direction="risk",
-    color="#0891B2",
     value_format="pct",
     aliases=("average loss", "mean loss", "average down day"),
 )

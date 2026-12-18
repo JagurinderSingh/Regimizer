@@ -33,7 +33,6 @@ SPEC = MetricSpec(
     min_window=2,
     required_columns=("adjOpen", "adjHigh", "adjLow", "adjClose"),
     direction="neutral",
-    color="#115E59",
     value_format="number",
     aliases=("adx", "directional index", "trend strength", "wilder"),
     uses_ohlc_range=True,

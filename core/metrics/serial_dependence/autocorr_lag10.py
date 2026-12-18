@@ -23,7 +23,6 @@ SPEC = MetricSpec(
     min_window=12,
     required_columns=("adjClose",),
     direction="neutral",
-    color="#A5B4FC",
     value_format="ratio",
     aliases=('lag10', 'two week autocorrelation', 'ten day autocorrelation'),
 )

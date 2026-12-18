@@ -23,7 +23,6 @@ SPEC = MetricSpec(
     min_window=2,
     required_columns=("adjClose",),
     direction="good",
-    color="#059669",
     value_format="ratio",
     aliases=("upr", "sortino van der meer", "upside potential"),
 )

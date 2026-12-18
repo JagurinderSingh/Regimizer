@@ -22,7 +22,6 @@ SPEC = MetricSpec(
     min_window=2,
     required_columns=("adjOpen", "adjHigh", "adjLow", "adjClose"),
     direction="good",
-    color="#2DD4BF",
     value_format="number",
     anchor=0.0,
     aliases=("di", "plus di", "minus di", "directional movement", "dmi"),

@@ -32,7 +32,6 @@ SPEC = MetricSpec(
     min_window=2,
     required_columns=("adjClose",),
     direction="risk",
-    color="#FB923C",
     value_format="pct",
     aliases=("bipower", "jump robust volatility"),
 )

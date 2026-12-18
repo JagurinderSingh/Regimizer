@@ -25,7 +25,6 @@ SPEC = MetricSpec(
     min_window=1,
     required_columns=("adjOpen", "adjHigh", "adjLow", "adjClose"),
     direction="risk",
-    color="#EA580C",
     value_format="pct",
     aliases=("outside bar", "outside days", "engulfing range", "expansion days"),
     uses_ohlc_range=True,

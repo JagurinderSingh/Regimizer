@@ -37,7 +37,6 @@ SPEC = MetricSpec(
     min_window=2,
     required_columns=("adjClose",),
     direction="good",
-    color="#3B82F6",
     value_format="ratio",
     aliases=("win loss ratio",),
 )

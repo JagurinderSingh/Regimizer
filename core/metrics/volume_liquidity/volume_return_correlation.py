@@ -42,7 +42,6 @@ SPEC = MetricSpec(
     min_window=3,
     required_columns=("adjClose", "adjVolume"),
     direction="neutral",
-    color="#DB2777",
     value_format="ratio",
     aliases=("volume correlation",),
 )

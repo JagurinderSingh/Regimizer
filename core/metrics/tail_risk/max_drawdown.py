@@ -33,7 +33,6 @@ SPEC = MetricSpec(
     min_window=1,
     required_columns=("adjClose",),
     direction="risk",
-    color="#DC2626",
     value_format="pct",
     aliases=("mdd", "drawdown"),
 )

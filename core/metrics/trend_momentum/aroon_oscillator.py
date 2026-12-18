@@ -28,7 +28,6 @@ SPEC = MetricSpec(
     min_window=2,
     required_columns=("adjOpen", "adjHigh", "adjLow", "adjClose"),
     direction="good",
-    color="#99F6E4",
     value_format="number",
     anchor=0.0,
     aliases=("aroon", "aroon up", "aroon down", "time since high", "trend age"),

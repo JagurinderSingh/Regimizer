@@ -21,7 +21,6 @@ SPEC = MetricSpec(
     min_window=2,
     required_columns=("adjClose",),
     direction="risk",
-    color="#F87171",
     value_format="pct",
     aliases=("cvar", "expected shortfall", "es", "conditional value at risk", "average tail loss"),
 )

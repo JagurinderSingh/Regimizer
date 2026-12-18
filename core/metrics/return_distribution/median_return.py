@@ -32,7 +32,6 @@ SPEC = MetricSpec(
     min_window=1,
     required_columns=("adjClose",),
     direction="good",
-    color="#38BDF8",
     value_format="pct",
     aliases=("median",),
 )

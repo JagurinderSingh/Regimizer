@@ -25,7 +25,6 @@ SPEC = MetricSpec(
     min_window=2,
     required_columns=("adjClose",),
     direction="risk",
-    color="#FB923C",
     value_format="pct",
     aliases=("riskmetrics", "exponentially weighted volatility", "exponential volatility"),
     window_local=False,

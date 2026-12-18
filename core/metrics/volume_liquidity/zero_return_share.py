@@ -21,7 +21,6 @@ SPEC = MetricSpec(
     min_window=1,
     required_columns=("adjClose",),
     direction="risk",
-    color="#F9A8D4",
     value_format="pct",
     aliases=("unchanged days", "stale price", "lesmond", "zero returns"),
 )

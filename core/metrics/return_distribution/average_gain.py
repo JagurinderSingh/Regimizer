@@ -27,7 +27,6 @@ SPEC = MetricSpec(
     min_window=1,
     required_columns=("adjClose",),
     direction="good",
-    color="#22D3EE",
     value_format="pct",
     aliases=("average win", "mean gain", "average up day"),
 )

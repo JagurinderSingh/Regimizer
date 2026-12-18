@@ -22,7 +22,6 @@ SPEC = MetricSpec(
     min_window=2,
     required_columns=("adjClose",),
     direction="risk",
-    color="#B91C1C",
     value_format="pct",
     aliases=("var 99", "value at risk 99", "historical var 99"),
 )

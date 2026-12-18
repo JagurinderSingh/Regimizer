@@ -23,7 +23,6 @@ SPEC = MetricSpec(
     min_window=1,
     required_columns=("adjOpen", "adjHigh", "adjLow", "adjClose"),
     direction="neutral",
-    color="#EA580C",
     value_format="ratio",
     aliases=("upper shadow", "upper wick", "rejection at highs", "selling pressure"),
     uses_ohlc_range=True,

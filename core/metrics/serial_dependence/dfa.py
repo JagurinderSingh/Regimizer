@@ -55,7 +55,6 @@ SPEC = MetricSpec(
     min_window=32,
     required_columns=("adjClose",),
     direction="neutral",
-    color="#9333EA",
     value_format="ratio",
     anchor=0.5,
     aliases=("detrended fluctuation", "scaling exponent", "long memory", "persistence"),

@@ -46,7 +46,6 @@ SPEC = MetricSpec(
     min_window=2,
     required_columns=("adjClose",),
     direction="neutral",
-    color="#4F46E5",
     value_format="number",
     aliases=("runs", "wald wolfowitz", "streaks"),
 )

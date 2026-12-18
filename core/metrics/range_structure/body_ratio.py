@@ -23,7 +23,6 @@ SPEC = MetricSpec(
     min_window=1,
     required_columns=("adjOpen", "adjHigh", "adjLow", "adjClose"),
     direction="neutral",
-    color="#F59E0B",
     value_format="ratio",
     aliases=("candle body", "body size", "real body", "decisive days"),
     uses_ohlc_range=True,

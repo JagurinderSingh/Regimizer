@@ -26,7 +26,6 @@ SPEC = MetricSpec(
     min_window=SLOW + SIGNAL,
     required_columns=("adjClose",),
     direction="good",
-    color="#0D9488",
     value_format="pct",
     anchor=0.0,
     aliases=("macd", "moving average convergence divergence", "momentum histogram", "signal line"),

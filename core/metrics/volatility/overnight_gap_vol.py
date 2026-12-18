@@ -31,7 +31,6 @@ SPEC = MetricSpec(
     min_window=2,
     required_columns=("adjOpen", "adjHigh", "adjLow", "adjClose"),
     direction="risk",
-    color="#EAB308",
     value_format="pct",
     aliases=("overnight", "gap volatility"),
     uses_ohlc_range=True,

@@ -30,7 +30,6 @@ SPEC = MetricSpec(
     min_window=2,
     required_columns=("adjClose",),
     direction="good",
-    color="#86EFAC",
     value_format="ratio",
     anchor=1.0,
     aliases=("rachev", "tail gain over tail loss"),

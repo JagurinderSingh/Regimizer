@@ -10,13 +10,6 @@ from ui.charts.theme import (
     time_range,
 )
 
-METRIC_LINE_COLORS = {
-    "return": "#0EA5E9",
-    "volatility": "#F59E0B",
-    "volume": "#D946EF",
-}
-
-
 def build_percentile_chart(
     metrics_df: pd.DataFrame,
     percentile_col: str,

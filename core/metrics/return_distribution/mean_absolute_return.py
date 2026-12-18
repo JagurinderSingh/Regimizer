@@ -22,7 +22,6 @@ SPEC = MetricSpec(
     min_window=1,
     required_columns=("adjClose",),
     direction="risk",
-    color="#67E8F9",
     value_format="pct",
     aliases=("mean absolute return", "average absolute return", "typical move", "average range"),
 )

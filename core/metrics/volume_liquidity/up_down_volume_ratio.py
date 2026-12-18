@@ -40,7 +40,6 @@ SPEC = MetricSpec(
     min_window=2,
     required_columns=("adjClose", "adjVolume"),
     direction="neutral",
-    color="#BE185D",
     value_format="ratio",
     aliases=("up down volume", "accumulation"),
 )

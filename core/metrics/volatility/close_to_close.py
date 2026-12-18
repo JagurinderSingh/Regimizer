@@ -23,7 +23,6 @@ SPEC = MetricSpec(
     min_window=2,
     required_columns=("adjClose",),
     direction="risk",
-    color="#F59E0B",
     value_format="pct",
     aliases=("volatility", "vol", "realized volatility", "historical volatility", "hv"),
     raw_column="rolling_{window}d_volatility_pct",

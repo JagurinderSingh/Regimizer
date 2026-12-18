@@ -23,7 +23,6 @@ SPEC = MetricSpec(
     min_window=1,
     required_columns=("adjVolume",),
     direction="neutral",
-    color="#D946EF",
     value_format="compact",
     aliases=("volume", "annualized volume", "shares traded"),
     raw_column="rolling_{window}d_annualized_volume",

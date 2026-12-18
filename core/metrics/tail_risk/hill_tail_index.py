@@ -37,7 +37,6 @@ SPEC = MetricSpec(
     min_window=50,
     required_columns=("adjClose",),
     direction="good",
-    color="#E11D48",
     value_format="number",
     aliases=("hill", "tail index", "tail exponent", "power law", "fat tails"),
 )

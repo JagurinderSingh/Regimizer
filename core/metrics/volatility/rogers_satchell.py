@@ -32,7 +32,6 @@ SPEC = MetricSpec(
     min_window=1,
     required_columns=("adjOpen", "adjHigh", "adjLow", "adjClose"),
     direction="risk",
-    color="#CA8A04",
     value_format="pct",
     aliases=("rogers satchell", "rs"),
     uses_ohlc_range=True,

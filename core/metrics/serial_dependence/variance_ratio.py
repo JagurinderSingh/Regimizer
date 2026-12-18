@@ -34,7 +34,6 @@ SPEC = MetricSpec(
     min_window=10,
     required_columns=("adjClose",),
     direction="neutral",
-    color="#7C3AED",
     value_format="ratio",
     anchor=1.0,
     aliases=("vr", "lo mackinlay", "random walk test", "mean reversion"),

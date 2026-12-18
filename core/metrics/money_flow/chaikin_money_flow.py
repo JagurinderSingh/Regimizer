@@ -25,7 +25,6 @@ SPEC = MetricSpec(
     min_window=1,
     required_columns=("adjOpen", "adjHigh", "adjLow", "adjClose", "adjVolume"),
     direction="good",
-    color="#A3E635",
     value_format="ratio",
     anchor=0.0,
     aliases=("cmf", "chaikin", "accumulation distribution", "money flow", "accumulation"),

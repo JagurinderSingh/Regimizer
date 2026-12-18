@@ -21,7 +21,6 @@ SPEC = MetricSpec(
     min_window=1,
     required_columns=("adjClose",),
     direction="good",
-    color="#7DD3FC",
     value_format="pct",
     aliases=("average return", "mean daily return", "arithmetic mean"),
 )

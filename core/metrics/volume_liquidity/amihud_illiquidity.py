@@ -43,7 +43,6 @@ SPEC = MetricSpec(
     min_window=1,
     required_columns=("adjClose", "close", "volume"),
     direction="risk",
-    color="#A21CAF",
     value_format="number",
     aliases=("amihud", "illiquidity", "price impact"),
 )

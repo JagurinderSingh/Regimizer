@@ -21,7 +21,6 @@ SPEC = MetricSpec(
     min_window=2,
     required_columns=("adjClose",),
     direction="neutral",
-    color="#14B8A6",
     value_format="pct",
     aliases=("sma", "moving average", "distance from average", "ma distance", "extension"),
 )

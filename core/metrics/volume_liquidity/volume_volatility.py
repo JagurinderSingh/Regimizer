@@ -34,7 +34,6 @@ SPEC = MetricSpec(
     min_window=2,
     required_columns=("adjVolume",),
     direction="neutral",
-    color="#C026D3",
     value_format="ratio",
     aliases=("volume variability",),
 )

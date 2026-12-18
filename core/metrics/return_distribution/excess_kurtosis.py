@@ -39,7 +39,6 @@ SPEC = MetricSpec(
     min_window=4,
     required_columns=("adjClose",),
     direction="risk",
-    color="#0369A1",
     value_format="number",
     aliases=("kurtosis", "fat tails"),
 )

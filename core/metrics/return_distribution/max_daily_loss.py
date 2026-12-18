@@ -32,7 +32,6 @@ SPEC = MetricSpec(
     min_window=1,
     required_columns=("adjClose",),
     direction="neutral",
-    color="#0891B2",
     value_format="pct",
     aliases=("worst day",),
 )

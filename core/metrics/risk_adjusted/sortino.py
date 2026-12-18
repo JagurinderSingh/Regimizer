@@ -36,7 +36,6 @@ SPEC = MetricSpec(
     min_window=2,
     required_columns=("adjClose",),
     direction="good",
-    color="#10B981",
     value_format="ratio",
     aliases=("sortino ratio",),
 )

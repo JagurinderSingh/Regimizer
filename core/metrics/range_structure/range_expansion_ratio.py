@@ -23,7 +23,6 @@ SPEC = MetricSpec(
     min_window=1,
     required_columns=("adjOpen", "adjHigh", "adjLow", "adjClose"),
     direction="risk",
-    color="#FB923C",
     value_format="ratio",
     anchor=1.0,
     aliases=("range expansion", "wide range day", "range spike", "expansion"),

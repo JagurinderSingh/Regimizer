@@ -37,7 +37,6 @@ SPEC = MetricSpec(
     min_window=3,
     required_columns=("adjClose",),
     direction="risk",
-    color="#EC4899",
     value_format="pct",
     aliases=("roll", "implied spread"),
 )

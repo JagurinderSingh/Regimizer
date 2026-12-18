@@ -37,7 +37,6 @@ SPEC = MetricSpec(
     min_window=1,
     required_columns=("adjClose",),
     direction="neutral",
-    color="#A5B4FC",
     value_format="ratio",
     aliases=("efficiency ratio", "trendiness"),
 )

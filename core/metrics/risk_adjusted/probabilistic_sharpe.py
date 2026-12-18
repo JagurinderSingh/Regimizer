@@ -36,7 +36,6 @@ SPEC = MetricSpec(
     min_window=4,
     required_columns=("adjClose",),
     direction="good",
-    color="#15803D",
     value_format="pct",
     anchor=50.0,
     aliases=("psr", "sharpe probability", "sharpe confidence"),

@@ -30,7 +30,6 @@ SPEC = MetricSpec(
     min_window=3,
     required_columns=("adjClose", "bm_adjClose"),
     direction="neutral",
-    color="#67E8F9",
     value_format="ratio",
     needs_benchmark=True,
     aliases=("r2", "r squared", "systematic share", "explained variance"),

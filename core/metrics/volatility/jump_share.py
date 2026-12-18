@@ -33,7 +33,6 @@ SPEC = MetricSpec(
     min_window=2,
     required_columns=("adjClose",),
     direction="risk",
-    color="#C2410C",
     value_format="pct",
     aliases=("jumps", "jump ratio"),
 )

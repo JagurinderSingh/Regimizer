@@ -37,7 +37,6 @@ SPEC = MetricSpec(
     min_window=2,
     required_columns=("adjClose",),
     direction="good",
-    color="#22C55E",
     value_format="ratio",
     aliases=("sharpe ratio",),
 )

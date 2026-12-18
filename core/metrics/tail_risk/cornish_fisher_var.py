@@ -29,7 +29,6 @@ SPEC = MetricSpec(
     min_window=4,
     required_columns=("adjClose",),
     direction="risk",
-    color="#FB7185",
     value_format="pct",
     aliases=("cf var", "modified var", "adjusted var", "cornish fisher"),
 )

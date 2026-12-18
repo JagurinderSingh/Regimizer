@@ -23,7 +23,6 @@ SPEC = MetricSpec(
     min_window=1,
     required_columns=("adjClose", "bm_adjClose"),
     direction="good",
-    color="#38BDF8",
     value_format="pct",
     anchor=50.0,
     needs_benchmark=True,

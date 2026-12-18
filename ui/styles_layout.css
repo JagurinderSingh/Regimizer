@@ -96,7 +96,7 @@
 [class*="st-key-mt_"] [data-testid="stWidgetLabel"] > div { width: auto; min-width: 0; }
 [class*="st-key-mt_"] [data-testid="stWidgetLabel"] p::before {
     content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 999px;
-    background: var(--dot, var(--accent-primary)); margin-right: 10px; vertical-align: 0;
+    background: var(--dot, var(--text-muted)); margin-right: 10px; vertical-align: 0;
 }
 /* the switch */
 [class*="st-key-mt_"] label > div:first-of-type {
@@ -268,7 +268,7 @@
 }
 [class*="st-key-chip_"] button [data-testid="stMarkdownContainer"] p::before {
     content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 999px;
-    background: var(--dot, var(--accent-primary)); margin-right: 8px; vertical-align: 0;
+    background: var(--dot, var(--text-muted)); margin-right: 8px; vertical-align: 0;
 }
 [class*="st-key-chip_"] button [data-testid="stIconMaterial"] { font-size: 14px !important; width: 14px; height: 14px; color: var(--text-muted) !important; }
 [class*="st-key-chip_"] button:hover [data-testid="stIconMaterial"] { color: var(--text-primary) !important; }

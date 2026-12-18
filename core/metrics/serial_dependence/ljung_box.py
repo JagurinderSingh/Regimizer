@@ -36,7 +36,6 @@ SPEC = MetricSpec(
     min_window=LAGS + 1,
     required_columns=("adjClose",),
     direction="neutral",
-    color="#6366F1",
     value_format="number",
     aliases=("ljung box", "portmanteau", "autocorrelation test", "q statistic"),
 )

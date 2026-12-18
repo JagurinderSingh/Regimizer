@@ -23,7 +23,6 @@ SPEC = MetricSpec(
     min_window=2,
     required_columns=("adjClose",),
     direction="good",
-    color="#4ADE80",
     value_format="ratio",
     anchor=1.0,
     aliases=("omega", "gains over losses", "profit factor"),

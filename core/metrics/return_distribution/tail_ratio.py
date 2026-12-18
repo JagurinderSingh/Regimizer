@@ -27,7 +27,6 @@ SPEC = MetricSpec(
     min_window=2,
     required_columns=("adjClose",),
     direction="good",
-    color="#0369A1",
     value_format="ratio",
     aliases=("right tail vs left tail", "p95 p5"),
 )

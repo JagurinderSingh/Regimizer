@@ -36,7 +36,6 @@ SPEC = MetricSpec(
     min_window=2,
     required_columns=("adjVolume",),
     direction="neutral",
-    color="#F0ABFC",
     value_format="number",
     aliases=("rvol", "volume spike"),
 )

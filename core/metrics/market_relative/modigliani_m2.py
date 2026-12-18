@@ -28,7 +28,6 @@ SPEC = MetricSpec(
     min_window=2,
     required_columns=("adjClose", "bm_adjClose"),
     direction="good",
-    color="#0EA5E9",
     value_format="pct",
     needs_benchmark=True,
     aliases=("m2", "m squared", "risk adjusted return", "modigliani"),

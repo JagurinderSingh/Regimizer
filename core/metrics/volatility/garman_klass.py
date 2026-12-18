@@ -32,7 +32,6 @@ SPEC = MetricSpec(
     min_window=1,
     required_columns=("adjOpen", "adjHigh", "adjLow", "adjClose"),
     direction="risk",
-    color="#B45309",
     value_format="pct",
     aliases=("garman klass", "gk"),
     uses_ohlc_range=True,

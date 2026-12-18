@@ -36,7 +36,6 @@ SPEC = MetricSpec(
     min_window=2,
     required_columns=("adjClose",),
     direction="neutral",
-    color="#7DD3FC",
     value_format="number",
     aliases=("z score", "zscore"),
 )

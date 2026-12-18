@@ -23,7 +23,6 @@ SPEC = MetricSpec(
     min_window=1,
     required_columns=("adjOpen", "adjHigh", "adjLow", "adjClose"),
     direction="good",
-    color="#FB923C",
     value_format="pct",
     anchor=0.0,
     aliases=("overnight", "close to open", "gap return", "overnight drift"),

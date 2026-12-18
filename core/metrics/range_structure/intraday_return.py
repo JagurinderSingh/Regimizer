@@ -23,7 +23,6 @@ SPEC = MetricSpec(
     min_window=1,
     required_columns=("adjOpen", "adjHigh", "adjLow", "adjClose"),
     direction="good",
-    color="#F97316",
     value_format="pct",
     anchor=0.0,
     aliases=("intraday", "open to close", "day session return", "intraday drift"),

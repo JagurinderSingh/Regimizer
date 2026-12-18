@@ -25,7 +25,6 @@ SPEC = MetricSpec(
     min_window=1,
     required_columns=("adjOpen", "adjHigh", "adjLow", "adjClose"),
     direction="neutral",
-    color="#F97316",
     value_format="pct",
     aliases=("inside bar", "inside days", "consolidation", "narrow days"),
     uses_ohlc_range=True,

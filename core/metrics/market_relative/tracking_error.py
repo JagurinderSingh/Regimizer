@@ -25,7 +25,6 @@ SPEC = MetricSpec(
     min_window=2,
     required_columns=("adjClose", "bm_adjClose"),
     direction="risk",
-    color="#0E7490",
     value_format="pct",
     needs_benchmark=True,
     aliases=("active risk", "tracking error", "te", "deviation from benchmark"),

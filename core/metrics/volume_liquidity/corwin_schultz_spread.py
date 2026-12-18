@@ -34,7 +34,6 @@ SPEC = MetricSpec(
     min_window=1,
     required_columns=("adjOpen", "adjHigh", "adjLow", "adjClose"),
     direction="risk",
-    color="#F472B6",
     value_format="pct",
     aliases=("corwin schultz", "high low spread", "cs spread", "implied spread"),
     uses_ohlc_range=True,

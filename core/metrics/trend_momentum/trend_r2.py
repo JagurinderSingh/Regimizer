@@ -27,7 +27,6 @@ SPEC = MetricSpec(
     min_window=3,
     required_columns=("adjClose",),
     direction="neutral",
-    color="#99F6E4",
     value_format="ratio",
     aliases=("r squared trend", "trend quality", "linearity", "trend fit", "regression r2"),
 )

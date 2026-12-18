@@ -30,7 +30,6 @@ SPEC = MetricSpec(
     min_window=2,
     required_columns=("adjOpen", "adjHigh", "adjLow", "adjClose"),
     direction="risk",
-    color="#F97316",
     value_format="pct",
     aliases=("intraday", "open to close"),
     uses_ohlc_range=True,

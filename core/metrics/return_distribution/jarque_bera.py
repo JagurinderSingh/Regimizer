@@ -32,7 +32,6 @@ SPEC = MetricSpec(
     min_window=4,
     required_columns=("adjClose",),
     direction="neutral",
-    color="#38BDF8",
     value_format="number",
     aliases=("jb", "normality", "normality test"),
 )

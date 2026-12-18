@@ -22,7 +22,6 @@ SPEC = MetricSpec(
     min_window=2,
     required_columns=("adjClose",),
     direction="neutral",
-    color="#2DD4BF",
     value_format="pct",
     aliases=("ema", "exponential moving average", "ema distance"),
     window_local=False,

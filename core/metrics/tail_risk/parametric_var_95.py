@@ -22,7 +22,6 @@ SPEC = MetricSpec(
     min_window=2,
     required_columns=("adjClose",),
     direction="risk",
-    color="#FCA5A5",
     value_format="pct",
     aliases=("gaussian var", "normal var", "variance-covariance var", "parametric var"),
 )

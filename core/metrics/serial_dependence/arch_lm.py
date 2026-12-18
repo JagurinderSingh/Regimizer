@@ -42,7 +42,6 @@ SPEC = MetricSpec(
     min_window=LAGS + 7,
     required_columns=("adjClose",),
     direction="neutral",
-    color="#4F46E5",
     value_format="number",
     aliases=("arch test", "engle", "heteroskedasticity", "volatility clustering test", "lagrange multiplier"),
 )

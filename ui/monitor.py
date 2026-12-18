@@ -13,6 +13,7 @@ from core.metrics.registry import get_metric, list_metrics
 from core.pipeline import MetricResult, blank_result
 from exports.zip_export import ZIP_MIME, build_analysis_zip, zip_filename
 from ui import state
+from ui.palette import sync_colors
 from ui.charts.overlay_chart import OverlaySeries, build_overlay_chart
 from ui.charts.price_chart import build_price_chart
 from ui.charts.theme import time_range
@@ -234,9 +235,11 @@ def _handle_compute(selected_ticker, date_bounds, selected_start, selected_end, 
 
 def _render_empty_state(selected: list[str], theme: str) -> None:
     tokens = theme_tokens(theme)
+    colors = sync_colors(st.session_state, selected)
     chips = "".join(
-        f'<span class="rg-chip" style="--chip:{get_metric(m).color}"><span class="rg-dot"></span>{html.escape(get_metric(m).name)}</span>'
+        f'<span class="rg-chip" style="--chip:{colors[m]}"><span class="rg-dot"></span>{html.escape(get_metric(m).name)}</span>'
         for m in selected
+        if m in colors
     )
     c1, c2 = tokens["accent_primary"], tokens["accent_secondary"]
     wave = svg_img(
@@ -292,7 +295,9 @@ def _result_for(q: dict, ohlc_df: pd.DataFrame, metric_id: str) -> MetricResult:
         return blank_result(ohlc_df, metric_id, q["window"], reason, benchmark or None)
 
 
-def _kpi_for(spec: MetricSpec, result: MetricResult, window: int, last_date: pd.Timestamp, benchmark: str | None) -> None:
+def _kpi_for(
+    spec: MetricSpec, result: MetricResult, window: int, last_date: pd.Timestamp, benchmark: str | None, color: str
+) -> None:
     """One KPI card that follows one selected metric (latest percentile, raw value, trend).
 
     A blank metric keeps its card: the value is "—" and the line under it says why.
@@ -308,9 +313,9 @@ def _kpi_for(spec: MetricSpec, result: MetricResult, window: int, last_date: pd.
         f"{latest_pct:.1f}%" if latest_pct is not None else "—",
         sub,
         icon=GROUP_ICONS.get(spec.group, "percent"),
-        accent=spec.color,
+        accent=color,
         delta=delta_vs(frame[pct_col]),
-        spark_svg=dot_sparkline(tail_values(frame[pct_col]), spec.color, 0, 100),
+        spark_svg=dot_sparkline(tail_values(frame[pct_col]), color, 0, 100),
         sub_title=sub_title,
     )
 
@@ -356,7 +361,8 @@ def _build_zip_bytes(q: dict, ohlc_df: pd.DataFrame, selected: list[str]) -> byt
 def _render_results(q: dict, theme: str) -> None:
     q_ticker, q_start, q_end, q_window = q["ticker"], q["start_date"], q["end_date"], q["window"]
     q_benchmark = state.normalize_benchmark(q.get("benchmark"))
-    selected = _selected_ids()
+    selected = _selected_ids()[: state.MAX_SELECTED]  # one colour slot per metric, so never more than the cap
+    colors = sync_colors(st.session_state, selected)  # slot colours, by the order the metrics were switched on
 
     try:
         with st.spinner(f"Fetching EOD data and computing {q_window}d metrics for {q_ticker}..."):
@@ -406,7 +412,7 @@ def _render_results(q: dict, theme: str) -> None:
         with col:
             if slot < len(loaded):
                 spec, result = loaded[slot]
-                _kpi_for(spec, result, q_window, last_date, q_benchmark)
+                _kpi_for(spec, result, q_window, last_date, q_benchmark, colors[spec.id])
             else:
                 render_kpi_placeholder()
 
@@ -437,13 +443,13 @@ def _render_results(q: dict, theme: str) -> None:
             entries.append(
                 LegendEntry(
                     name,
-                    spec.color,
+                    colors[spec.id],
                     _latest_valid(frame[pct_col]),
                     latest_raw_label(frame, pct_col, raw_col, spec.value_format),
                 )
             )
             series.append(
-                OverlaySeries(spec.id, name, spec.color, frame["date"], frame[pct_col], frame[raw_col], spec.value_format)
+                OverlaySeries(spec.id, name, colors[spec.id], frame["date"], frame[pct_col], frame[raw_col], spec.value_format)
             )
         st.html(
             card_head(
@@ -469,6 +475,7 @@ def run() -> None:
     st.session_state.setdefault(state.THEME, "dark")
     st.session_state.setdefault(state.SELECTED, list(state.DEFAULT_METRICS))
     _sanitize_benchmark_state()
+    sync_colors(st.session_state, _selected_ids())
     theme: str = st.session_state[state.THEME]
     inject_theme_css(theme)
 

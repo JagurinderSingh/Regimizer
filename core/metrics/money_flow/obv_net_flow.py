@@ -24,7 +24,6 @@ SPEC = MetricSpec(
     min_window=1,
     required_columns=("adjClose", "adjVolume"),
     direction="good",
-    color="#84CC16",
     value_format="ratio",
     anchor=0.0,
     aliases=("obv", "on balance volume", "net volume", "buying pressure", "volume flow"),

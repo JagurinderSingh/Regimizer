@@ -35,7 +35,6 @@ SPEC = MetricSpec(
     min_window=4,
     required_columns=("adjClose",),
     direction="neutral",
-    color="#A78BFA",
     value_format="ratio",
     anchor=1.0,
     aliases=("entropy", "randomness", "ordinal patterns", "complexity"),

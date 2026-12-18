@@ -20,7 +20,6 @@ SPEC = MetricSpec(
     min_window=1,
     required_columns=("adjClose",),
     direction="good",
-    color="#0EA5E9",
     value_format="pct",
     aliases=("return", "momentum", "rate of change", "roc"),
     raw_column="rolling_{window}d_return_pct",

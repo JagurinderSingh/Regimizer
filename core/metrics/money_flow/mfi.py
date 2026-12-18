@@ -34,7 +34,6 @@ SPEC = MetricSpec(
     min_window=1,
     required_columns=("adjOpen", "adjHigh", "adjLow", "adjClose", "adjVolume"),
     direction="neutral",
-    color="#4D7C0F",
     value_format="number",
     anchor=50.0,
     aliases=("mfi", "money flow index", "volume rsi", "volume weighted rsi"),

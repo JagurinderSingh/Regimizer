@@ -24,7 +24,6 @@ SPEC = MetricSpec(
     min_window=LONG,
     required_columns=("adjVolume",),
     direction="neutral",
-    color="#A21CAF",
     value_format="ratio",
     anchor=1.0,
     aliases=("volume trend", "short long volume", "volume momentum", "volume surge"),

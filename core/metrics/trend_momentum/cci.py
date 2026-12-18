@@ -29,7 +29,6 @@ SPEC = MetricSpec(
     min_window=2,
     required_columns=("adjOpen", "adjHigh", "adjLow", "adjClose"),
     direction="neutral",
-    color="#0F766E",
     value_format="number",
     anchor=0.0,
     aliases=("cci", "commodity channel", "channel index"),

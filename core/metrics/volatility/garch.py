@@ -67,7 +67,6 @@ SPEC = MetricSpec(
     min_window=100,
     required_columns=("adjClose",),
     direction="risk",
-    color="#EA580C",
     value_format="pct",
     aliases=("garch", "conditional volatility", "volatility forecast"),
     heavy=True,

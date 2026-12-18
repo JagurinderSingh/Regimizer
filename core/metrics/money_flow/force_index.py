@@ -25,7 +25,6 @@ SPEC = MetricSpec(
     min_window=1,
     required_columns=("adjClose", "adjVolume"),
     direction="good",
-    color="#BEF264",
     value_format="pct",
     anchor=0.0,
     aliases=("force index", "elder", "buying force", "price volume force"),

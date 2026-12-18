@@ -32,7 +32,6 @@ SPEC = MetricSpec(
     min_window=2,
     required_columns=("adjOpen", "adjHigh", "adjLow", "adjClose"),
     direction="risk",
-    color="#FCD34D",
     value_format="pct",
     aliases=("yang zhang", "yz", "range volatility", "drift-independent volatility"),
     uses_ohlc_range=True,

@@ -32,7 +32,6 @@ SPEC = MetricSpec(
     min_window=3,
     required_columns=("adjClose", "bm_adjClose"),
     direction="risk",
-    color="#155E75",
     value_format="pct",
     needs_benchmark=True,
     aliases=("idiosyncratic", "residual volatility", "specific risk", "unsystematic risk", "residual risk"),

@@ -22,7 +22,6 @@ SPEC = MetricSpec(
     min_window=1,
     required_columns=("adjVolume",),
     direction="neutral",
-    color="#C026D3",
     value_format="ratio",
     anchor=1.0,
     aliases=("rvol", "volume ratio", "volume spike", "unusual volume"),

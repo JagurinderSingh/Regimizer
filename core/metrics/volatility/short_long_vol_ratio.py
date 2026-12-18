@@ -28,7 +28,6 @@ SPEC = MetricSpec(
     min_window=LONG,
     required_columns=("adjClose",),
     direction="risk",
-    color="#FDE68A",
     value_format="ratio",
     anchor=1.0,
     aliases=("volatility ratio", "vol ratio", "short long volatility", "volatility term structure"),

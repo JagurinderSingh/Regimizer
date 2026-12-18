@@ -36,7 +36,6 @@ SPEC = MetricSpec(
     min_window=1,
     required_columns=("close", "volume"),
     direction="neutral",
-    color="#E879F9",
     value_format="compact",
     aliases=("turnover", "value traded"),
 )

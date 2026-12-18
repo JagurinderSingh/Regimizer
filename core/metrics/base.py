@@ -49,7 +49,6 @@ DIRECTIONS = ("good", "risk", "neutral")  # high value is: good / riskier / neit
 VALUE_FORMATS = ("pct", "ratio", "number", "compact")  # pct = value is already in percent units
 
 _ID_RE = re.compile(r"^[a-z][a-z0-9_]*$")
-_COLOR_RE = re.compile(r"^#[0-9A-Fa-f]{6}$")
 
 # Benchmark columns are the benchmark's OHLCV columns with this prefix (bm_adjClose, ...).
 BENCHMARK_PREFIX = "bm_"
@@ -70,7 +69,6 @@ class MetricSpec:
     min_window: int
     required_columns: tuple[str, ...]
     direction: str
-    color: str
     value_format: str
     rank: RankPolicy = EXPANDING
     anchor: float | None = None  # reference value worth drawing (e.g. 0.5 for Hurst), if any
@@ -114,8 +112,6 @@ class MetricSpec:
             )
         if self.direction not in DIRECTIONS:
             raise ValueError(f"Metric '{self.id}': direction {self.direction!r} not in {DIRECTIONS}.")
-        if not isinstance(self.color, str) or not _COLOR_RE.match(self.color):
-            raise ValueError(f"Metric '{self.id}': color must look like '#RRGGBB'.")
         if self.value_format not in VALUE_FORMATS:
             raise ValueError(f"Metric '{self.id}': value_format {self.value_format!r} not in {VALUE_FORMATS}.")
         if not isinstance(self.rank, RankPolicy):

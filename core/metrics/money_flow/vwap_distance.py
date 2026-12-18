@@ -29,7 +29,6 @@ SPEC = MetricSpec(
     min_window=1,
     required_columns=("adjOpen", "adjHigh", "adjLow", "adjClose", "adjVolume"),
     direction="neutral",
-    color="#84CC16",
     value_format="pct",
     anchor=0.0,
     aliases=("vwap", "volume weighted average price", "anchored vwap", "fair value"),

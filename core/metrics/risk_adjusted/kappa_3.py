@@ -23,7 +23,6 @@ SPEC = MetricSpec(
     min_window=2,
     required_columns=("adjClose",),
     direction="good",
-    color="#16A34A",
     value_format="ratio",
     aliases=("kappa", "lower partial moment", "lpm3"),
 )

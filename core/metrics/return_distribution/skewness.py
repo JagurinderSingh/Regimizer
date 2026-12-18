@@ -39,7 +39,6 @@ SPEC = MetricSpec(
     min_window=3,
     required_columns=("adjClose",),
     direction="good",
-    color="#0284C7",
     value_format="number",
     aliases=("skew", "asymmetry"),
 )

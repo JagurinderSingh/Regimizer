@@ -58,7 +58,6 @@ SPEC = MetricSpec(
     min_window=32,
     required_columns=("adjClose",),
     direction="neutral",
-    color="#8B5CF6",
     value_format="ratio",
     anchor=0.5,
     aliases=("hurst", "rescaled range", "long memory", "persistence", "r/s"),
