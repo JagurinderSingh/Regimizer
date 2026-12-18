@@ -123,14 +123,12 @@ def _on_benchmark_toggle(symbol: str) -> None:
 
 
 def _dot_css(colors: Mapping[str, str]) -> str:
-    """Colour variable for the dots of the switched-on metrics only (the only per-metric style).
+    """Colour variable for the dots on the selected-metric chips (the only per-metric style).
 
-    A metric that is off has no colour yet: its dot stays neutral until it is switched on and
-    takes the next free slot colour.
+    Only the chips at the top of the panel carry a colour dot; the toggle rows in the groups show
+    just the metric name and the switch.
     """
-    rules = "".join(
-        f".st-key-{state.toggle_key(m)},.st-key-{state.chip_key(m)}{{--dot:{c};}}" for m, c in colors.items()
-    )
+    rules = "".join(f".st-key-{state.chip_key(m)}{{--dot:{c};}}" for m, c in colors.items())
     return f"<style>{rules}</style>"
 
 
